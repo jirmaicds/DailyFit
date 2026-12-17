@@ -1129,6 +1129,23 @@
     return [...userReviews.map(r => ({ ...r, source: 'user' })), ...base];
   }
 
+  function renderProductReviews(product) {
+    if (!dom.sheetReviews) return;
+    const list = getProductReviews(product);
+    dom.sheetReviews.innerHTML = list.map(r => `
+      <div class="review-item ${r.source === 'user' ? 'review-item-user' : ''}">
+        <div class="review-top">
+          <div>
+            <p class="review-name">${escapeHTML(r.name || 'Customer')}</p>
+            <div class="review-stars" aria-label="${Number(r.stars) || 0} out of 5 stars">${starsHTML(Number(r.stars) || 0)}</div>
+          </div>
+          <span class="review-badge">${r.source === 'user' ? 'Your review' : 'Verified'}</span>
+        </div>
+        <p class="review-text">${escapeHTML(r.text || '')}</p>
+      </div>
+    `).join('');
+  }
+
   function setReviewModalRating(rating) {
     reviewModalRating = rating;
     if (!dom.reviewModalStars) return;
