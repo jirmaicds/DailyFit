@@ -156,6 +156,7 @@
     // app / nav
     app: $('app'),
     views: $$('.view'),
+    navItems: $$('.nav-item[data-view]'),
 
     // home
     greetingName: $('greeting-name'),
@@ -163,6 +164,13 @@
     btnOpenProfile: $('btn-open-profile'),
     btnOpenCart: $('btn-open-cart'),
     goSearch: $('go-search'),
+    btnOpenNotifs: $('btn-open-notifs'),
+    notifBadge: $('notif-badge'),
+    notifSheet: $('notif-sheet'),
+    notifBackdrop: $('notif-backdrop'),
+    notifClose: $('notif-close'),
+    notifList: $('notif-list'),
+    notifHandle: $('notif-handle'),
     btnShopNow: $('btn-shop-now'),
     categoryList: $('category-list'),
     productGrid: $('product-grid'),
@@ -206,6 +214,13 @@
     menuWishlist: $('menu-wishlist'),
     menuAddress: $('menu-address'),
     btnLogout: $('btn-logout'),
+
+    // delivery details
+    deliveryName: $('delivery-name'),
+    deliveryPhone: $('delivery-phone'),
+    deliveryAddress: $('delivery-address'),
+    deliveryError: $('delivery-error'),
+    btnSaveDelivery: $('btn-save-delivery'),
 
     // product sheet
     productSheet: $('product-sheet'),
@@ -573,11 +588,12 @@
   }
   // -------------------- NAV / VIEWS --------------------
   function showView(viewName, opts = {}) {
-    const views = ['home', 'search', 'cart', 'orders', 'profile', 'wishlist'];
+    const views = ['home', 'search', 'cart', 'orders', 'profile', 'wishlist', 'delivery'];
     views.forEach(v => {
       const el = $('view-' + v);
       if (el) el.classList.toggle('hidden', v !== viewName);
     });
+    dom.navItems.forEach(btn => btn.classList.toggle('active', btn.dataset.view === viewName));
 
     // Render on demand
     if (viewName === 'home') renderHome();
@@ -586,6 +602,7 @@
     if (viewName === 'orders') renderOrders();
     if (viewName === 'profile') renderProfile();
     if (viewName === 'wishlist') renderWishlist();
+    if (viewName === 'delivery') renderDeliveryDetails();
 
     if (opts.focusSearch) {
       setTimeout(() => dom.searchInput.focus(), 100);
@@ -608,6 +625,60 @@
     renderHeader();
     renderHome();
     renderCartBadge();
+    renderNotifBadge();
+  }
+
+  function getNotifications() {
+    const items = [
+      { id: 'promo', icon: 'ri-price-tag-3-line', title: 'New season picks', text: 'Fresh fits are live now. Check out popular styles on Home.', time: 'Today' },
+      { id: 'delivery', icon: 'ri-truck-line', title: 'Free delivery', text: 'Orders over $100 get free delivery at checkout.', time: 'Tip' }
+    ];
+    if (currentUser) {
+      const cart = getUserCart(currentUser.id);
+      if (cart.length > 0) items.unshift({ id: 'cart', icon: 'ri-shopping-cart-2-line', title: 'Cart waiting for you', text: `You have ${cartItemCount(currentUser.id)} item(s) in your cart.`, time: 'Now' });
+      const orders = getUserOrders(currentUser.id).slice().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+      if (orders[0]) items.unshift({ id: 'order-' + orders[0].id, icon: 'ri-checkbox-circle-line', title: 'Order placed', text: `${orders[0].id} was placed successfully (${formatPrice(orders[0].total)}).`, time: formatDate(orders[0].createdAt) });
+      const profile = getUserProfile(currentUser.id);
+      if (!profile.address || !profile.phone) items.push({ id: 'profile', icon: 'ri-map-pin-line', title: 'Complete delivery details', text: 'Add your delivery details for faster checkout.', time: 'Reminder' });
+    }
+    return items;
+  }
+
+  function renderNotifBadge() {
+    const count = getNotifications().length;
+    const readKey = 'dailyfit_notif_read_' + (currentUser ? currentUser.id : 'guest');
+    const readCount = Number(localStorage.getItem(readKey) || 0);
+    const unread = Math.max(0, count - readCount);
+    if (dom.notifBadge) {
+      dom.notifBadge.textContent = unread > 0 ? String(unread) : '';
+      dom.notifBadge.classList.toggle('show', unread > 0);
+    }
+  }
+
+  function openNotifications() {
+    renderNotifications();
+    openSheet(dom.notifSheet);
+    const count = getNotifications().length;
+    const readKey = 'dailyfit_notif_read_' + (currentUser ? currentUser.id : 'guest');
+    localStorage.setItem(readKey, String(count));
+    renderNotifBadge();
+  }
+
+  function renderNotifications() {
+    if (!dom.notifList) return;
+    const items = getNotifications();
+    dom.notifList.innerHTML = items.map(item => `
+      <div class="notif-item">
+        <div class="notif-icon"><i class="${item.icon}"></i></div>
+        <div class="notif-body">
+          <div class="notif-top">
+            <p class="notif-title">${escapeHTML(item.title)}</p>
+            <span class="notif-time">${escapeHTML(item.time)}</span>
+          </div>
+          <p class="notif-text">${escapeHTML(item.text)}</p>
+        </div>
+      </div>
+    `).join('');
   }
 
   function renderHeader() {
@@ -616,6 +687,7 @@
     const firstName = name.split(/\s+/)[0] || 'there';
     dom.greetingName.textContent = firstName;
     if (dom.avatarInitial) dom.avatarInitial.textContent = getInitial(name);
+    renderNotifBadge();
   }
 
   function renderHome() {
@@ -1205,6 +1277,7 @@
     renderOrders();
     renderProfile();
     renderHeader();
+    renderNotifBadge();
     showSuccess(order);
   }
 
@@ -1218,18 +1291,52 @@
   function hideSuccess() {
     dom.successOverlay.classList.add('hidden');
   }
+  function renderDeliveryDetails() {
+    if (!currentUser) return;
+    const profile = getUserProfile(currentUser.id);
+    dom.deliveryName.value = profile.name || currentUser.name || '';
+    dom.deliveryPhone.value = profile.phone || '';
+    dom.deliveryAddress.value = profile.address || '';
+    dom.deliveryError.textContent = '';
+  }
+
+  function saveDeliveryDetails() {
+    if (!currentUser) return;
+    const name = dom.deliveryName.value.trim();
+    const phone = dom.deliveryPhone.value.trim();
+    const address = dom.deliveryAddress.value.trim();
+    if (!name) { dom.deliveryError.textContent = 'Please enter your full name.'; dom.deliveryName.focus(); return; }
+    if (!phone) { dom.deliveryError.textContent = 'Please enter a phone number.'; dom.deliveryPhone.focus(); return; }
+    if (!address) { dom.deliveryError.textContent = 'Please enter a delivery address.'; dom.deliveryAddress.focus(); return; }
+    const profile = getUserProfile(currentUser.id);
+    profile.name = name;
+    profile.phone = phone;
+    profile.address = address;
+    saveDB();
+    renderHeader();
+    renderProfile();
+    showToast('Delivery details saved.');
+  }
+
   // -------------------- SHEETS / MODALS / TOAST --------------------
   function openSheet(el) {
+    if (!el) return;
     el.classList.remove('hidden');
     el.setAttribute('aria-hidden', 'false');
+    const sheet = el.querySelector('.sheet');
+    if (sheet) { sheet.style.transition = ''; sheet.style.transform = ''; }
     document.body.style.overflow = 'hidden';
   }
   function closeSheet(el) {
+    if (!el) return;
+    const sheet = el.querySelector('.sheet');
+    if (sheet) { sheet.style.transition = ''; sheet.style.transform = ''; }
     el.classList.add('hidden');
     el.setAttribute('aria-hidden', 'true');
     // only restore scroll if no other overlays are open
     if (dom.productSheet.classList.contains('hidden') &&
         dom.checkoutSheet.classList.contains('hidden') &&
+        (!dom.notifSheet || dom.notifSheet.classList.contains('hidden')) &&
         (!dom.wishlistSheet || dom.wishlistSheet.classList.contains('hidden')) &&
         dom.confirmModal.classList.contains('hidden') &&
         dom.successOverlay.classList.contains('hidden')) {
@@ -1237,10 +1344,51 @@
     }
   }
   function closeAllSheets() {
-    [dom.productSheet, dom.checkoutSheet].forEach(el => { if (el && !el.classList.contains('hidden')) closeSheet(el); });
+    [dom.productSheet, dom.checkoutSheet, dom.notifSheet].forEach(el => { if (el && !el.classList.contains('hidden')) closeSheet(el); });
     dom.confirmModal.classList.add('hidden');
     dom.successOverlay.classList.add('hidden');
     document.body.style.overflow = '';
+  }
+
+  function bindSheetDrag(overlay, handle, onClose) {
+    if (!overlay || !handle) return;
+    const sheet = overlay.querySelector('.sheet');
+    if (!sheet) return;
+    let startY = 0;
+    let dy = 0;
+    let dragging = false;
+
+    const onStart = (e) => {
+      if (overlay.classList.contains('hidden')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      dragging = true;
+      startY = e.clientY;
+      dy = 0;
+      sheet.style.transition = 'none';
+      handle.setPointerCapture?.(e.pointerId);
+    };
+    const onMove = (e) => {
+      if (!dragging) return;
+      dy = Math.max(0, e.clientY - startY); // only down from current position
+      sheet.style.transform = `translateY(${dy}px)`;
+    };
+    const onEnd = () => {
+      if (!dragging) return;
+      dragging = false;
+      sheet.style.transition = 'transform 0.2s ease';
+      if (dy > 120) {
+        sheet.style.transform = '';
+        onClose();
+      } else {
+        sheet.style.transform = '';
+      }
+      setTimeout(() => { if (!overlay.classList.contains('hidden')) { sheet.style.transition = ''; } }, 210);
+    };
+
+    handle.addEventListener('pointerdown', onStart);
+    handle.addEventListener('pointermove', onMove);
+    handle.addEventListener('pointerup', onEnd);
+    handle.addEventListener('pointercancel', onEnd);
   }
 
   function confirmAction(title, message, onOk, okLabel = 'Confirm') {
@@ -1269,7 +1417,7 @@
   }
 
   function refreshActiveView() {
-    const visible = ['home', 'search', 'cart', 'orders', 'profile', 'wishlist'].find(v => {
+    const visible = ['home', 'search', 'cart', 'orders', 'profile', 'wishlist', 'delivery'].find(v => {
       const el = $('view-' + v);
       return el && !el.classList.contains('hidden');
     }) || 'home';
@@ -1279,6 +1427,7 @@
     if (visible === 'orders') renderOrders();
     if (visible === 'profile') renderProfile();
     if (visible === 'wishlist') renderWishlist();
+    if (visible === 'delivery') renderDeliveryDetails();
   }
 
   // -------------------- EVENTS --------------------
@@ -1319,9 +1468,12 @@
     dom.regPassword.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleRegister(); });
     [dom.regName, dom.regEmail, dom.regPassword].forEach(inp => inp.addEventListener('input', () => { dom.registerError.textContent = ''; }));
 
+    // Nav
+    dom.navItems.forEach(btn => {
+      btn.addEventListener('click', () => showView(btn.dataset.view));
+    });
+
     // Home
-    if (dom.btnOpenProfile) dom.btnOpenProfile.addEventListener('click', () => showView('profile'));
-    dom.btnOpenCart.addEventListener('click', () => showView('cart'));
     dom.goSearch.addEventListener('click', () => goToSearch());
     dom.btnShopNow.addEventListener('click', () => {
       document.querySelector('.section-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1337,15 +1489,8 @@
     });
 
     // Search
-    dom.searchBack.addEventListener('click', () => showView('home'));
-    const cartHome = $('cart-home');
-    const ordersHome = $('orders-home');
-    const profileHome = $('profile-home');
-    const wishlistHome = $('wishlist-home');
-    if (cartHome) cartHome.addEventListener('click', () => showView('home'));
-    if (ordersHome) ordersHome.addEventListener('click', () => showView('home'));
-    if (profileHome) profileHome.addEventListener('click', () => showView('home'));
-    if (wishlistHome) wishlistHome.addEventListener('click', () => showView('home'));
+    const deliveryBack = $('delivery-back');
+    if (deliveryBack) deliveryBack.addEventListener('click', () => showView('profile'));
     dom.searchInput.addEventListener('input', (e) => {
       searchQuery = e.target.value;
       dom.searchClear.classList.toggle('hidden', !searchQuery);
@@ -1380,17 +1525,25 @@
     dom.menuOrders.addEventListener('click', () => showView('orders'));
     dom.menuWishlist.addEventListener('click', openWishlist);
     dom.menuAddress.addEventListener('click', () => {
-      if (!currentUser) return;
-      const profile = getUserProfile(currentUser.id);
-      const hasDetails = profile.phone || profile.address;
-      showToast(hasDetails ? ('Saved: ' + (profile.address || 'No address set')) : 'Delivery details are saved during checkout.');
+      showView('delivery');
+    });
+    dom.btnSaveDelivery.addEventListener('click', saveDeliveryDetails);
+    [dom.deliveryName, dom.deliveryPhone, dom.deliveryAddress].forEach(inp => {
+      inp.addEventListener('input', () => { dom.deliveryError.textContent = ''; });
     });
 
     dom.btnLogout.addEventListener('click', logout);
 
+    // Notifications
+    if (dom.btnOpenNotifs) dom.btnOpenNotifs.addEventListener('click', openNotifications);
+    if (dom.notifBackdrop) dom.notifBackdrop.addEventListener('click', () => closeSheet(dom.notifSheet));
+    if (dom.notifClose) dom.notifClose.addEventListener('click', () => closeSheet(dom.notifSheet));
+
     // Product sheet
     dom.sheetBackdrop.addEventListener('click', closeProductSheet);
     dom.sheetClose.addEventListener('click', closeProductSheet);
+    bindSheetDrag(dom.productSheet, dom.productSheet.querySelector('.sheet-handle'), closeProductSheet);
+    bindSheetDrag(dom.notifSheet, dom.notifHandle, () => closeSheet(dom.notifSheet));
     dom.sheetQtyDec.addEventListener('click', () => setSheetQty(selectedQty - 1));
     dom.sheetQtyInc.addEventListener('click', () => setSheetQty(selectedQty + 1));
     dom.sheetWish.addEventListener('click', () => {

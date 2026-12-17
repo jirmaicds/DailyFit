@@ -118,19 +118,17 @@
     <!-- HOME / SHOP VIEW -->
     <main id="view-home" class="view">
       <div class="home-top">
-        <div class="home-greeting">
-          <p class="greeting-eyebrow">Good to see you</p>
-          <h2 class="greeting-name">Hi, <span id="greeting-name">there</span> <span class="wave">👋</span></h2>
+        <div class="home-brand">
+          <img src="dailyfit-logo.svg" alt="DailyFit logo" class="home-logo">
+          <div class="home-greeting">
+            <p class="greeting-eyebrow">Good to see you</p>
+            <h2 class="greeting-name">Hi, <span id="greeting-name">there</span> <span class="wave">👋</span></h2>
+          </div>
         </div>
-        <div class="home-actions">
-          <button class="cart-btn" id="btn-open-cart" aria-label="Open cart">
-            <i class="ri-shopping-cart-2-line"></i>
-            <span id="nav-cart-badge" class="nav-badge">0</span>
-          </button>
-          <button class="avatar-btn" id="btn-open-profile" aria-label="Open profile">
-            <span id="avatar-initial">U</span>
-          </button>
-        </div>
+        <button class="notif-btn" id="btn-open-notifs" aria-label="Open notifications">
+          <i class="ri-notification-3-line"></i>
+          <span id="notif-badge" class="notif-badge"></span>
+        </button>
       </div>
 
       <div class="search-trigger" id="go-search">
@@ -184,7 +182,7 @@
     <!-- SEARCH VIEW -->
     <main id="view-search" class="view hidden">
       <div class="page-header">
-        <button class="icon-btn" id="search-back"><i class="ri-arrow-left-line"></i></button>
+        <div class="header-spacer"></div>
         <h2 class="page-title">Search</h2>
         <div class="header-spacer"></div>
       </div>
@@ -216,7 +214,7 @@
     <!-- CART VIEW -->
     <main id="view-cart" class="view hidden">
       <div class="page-header">
-        <button class="icon-btn" id="cart-home" aria-label="Go to home"><i class="ri-home-5-line"></i></button>
+        <div class="header-spacer"></div>
         <h2 class="page-title">My Cart</h2>
         <button class="icon-btn" id="btn-clear-cart" aria-label="Clear cart" title="Clear cart"><i class="ri-delete-bin-line"></i></button>
       </div>
@@ -238,7 +236,7 @@
     <!-- ORDERS VIEW -->
     <main id="view-orders" class="view hidden">
       <div class="page-header">
-        <button class="icon-btn" id="orders-home" aria-label="Go to home"><i class="ri-home-5-line"></i></button>
+        <div class="header-spacer"></div>
         <h2 class="page-title">My Orders</h2>
         <div class="header-spacer"></div>
       </div>
@@ -254,7 +252,7 @@
     <!-- PROFILE VIEW -->
     <main id="view-profile" class="view hidden">
       <div class="page-header">
-        <button class="icon-btn" id="profile-home" aria-label="Go to home"><i class="ri-home-5-line"></i></button>
+        <div class="header-spacer"></div>
         <h2 class="page-title">Profile</h2>
         <div class="header-spacer"></div>
       </div>
@@ -297,7 +295,7 @@
           </button>
           <button class="menu-item" id="menu-address">
             <span class="menu-icon"><i class="ri-map-pin-line"></i></span>
-            <span class="menu-text">Saved delivery details</span>
+            <span class="menu-text">Delivery Details</span>
             <i class="ri-arrow-right-s-line menu-arrow"></i>
           </button>
         </div>
@@ -315,7 +313,7 @@
     <!-- WISHLIST VIEW -->
     <main id="view-wishlist" class="view hidden">
       <div class="page-header">
-        <button class="icon-btn" id="wishlist-home" aria-label="Go to home"><i class="ri-home-5-line"></i></button>
+        <div class="header-spacer"></div>
         <h2 class="page-title">Wishlist</h2>
         <div class="header-spacer"></div>
       </div>
@@ -326,6 +324,48 @@
         <p>Tap the heart on a product to save it here.</p>
       </div>
     </main>
+
+    <!-- DELIVERY DETAILS VIEW -->
+    <main id="view-delivery" class="view hidden">
+      <div class="page-header">
+        <button class="icon-btn" id="delivery-back" aria-label="Back to profile"><i class="ri-arrow-left-line"></i></button>
+        <h2 class="page-title">Delivery Details</h2>
+        <div class="header-spacer"></div>
+      </div>
+      <div class="delivery-card">
+        <p class="delivery-intro">Save your delivery information for faster checkout.</p>
+        <label class="field-label" for="delivery-name">Full name</label>
+        <div class="input-wrap"><i class="ri-user-line input-icon"></i><input id="delivery-name" class="input" type="text" placeholder="Recipient name"></div>
+        <label class="field-label" for="delivery-phone">Phone number</label>
+        <div class="input-wrap"><i class="ri-phone-line input-icon"></i><input id="delivery-phone" class="input" type="tel" placeholder="e.g. 0917 123 4567"></div>
+        <label class="field-label" for="delivery-address">Delivery address</label>
+        <div class="input-wrap input-wrap-textarea"><i class="ri-map-pin-line input-icon"></i><textarea id="delivery-address" class="input input-textarea" placeholder="Street, city, province" rows="3"></textarea></div>
+        <p id="delivery-error" class="field-error" aria-live="polite"></p>
+        <button id="btn-save-delivery" class="btn btn-primary btn-full">Save details</button>
+      </div>
+    </main>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav" id="bottom-nav">
+      <button class="nav-item active" data-view="home">
+        <i class="ri-home-5-line nav-icon"></i>
+        <i class="ri-home-5-fill nav-icon-active"></i>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" data-view="cart">
+        <span class="nav-icon-wrap">
+          <i class="ri-shopping-cart-2-line nav-icon"></i>
+          <i class="ri-shopping-cart-2-fill nav-icon-active"></i>
+          <span id="nav-cart-badge" class="nav-badge">0</span>
+        </span>
+        <span>Cart</span>
+      </button>
+      <button class="nav-item" data-view="profile">
+        <i class="ri-user-line nav-icon"></i>
+        <i class="ri-user-fill nav-icon-active"></i>
+        <span>Profile</span>
+      </button>
+    </nav>
   </div>
 
   <!-- PRODUCT DETAIL SHEET -->
@@ -356,15 +396,17 @@
           <div class="meta-pill"><i class="ri-arrow-go-back-line"></i> 7-day returns</div>
         </div>
         <div class="sheet-actions">
-          <div class="qty-control">
-            <button id="sheet-qty-dec" class="qty-btn" aria-label="Decrease quantity"><i class="ri-subtract-line"></i></button>
-            <span id="sheet-qty" class="qty-value">1</span>
-            <button id="sheet-qty-inc" class="qty-btn" aria-label="Increase quantity"><i class="ri-add-line"></i></button>
+          <div class="sheet-actions-left">
+            <div class="qty-control">
+              <button id="sheet-qty-dec" class="qty-btn" aria-label="Decrease quantity"><i class="ri-subtract-line"></i></button>
+              <span id="sheet-qty" class="qty-value">1</span>
+              <button id="sheet-qty-inc" class="qty-btn" aria-label="Increase quantity"><i class="ri-add-line"></i></button>
+            </div>
+            <button id="sheet-add-cart" class="btn btn-cart-icon" aria-label="Add to cart">
+              <i class="ri-shopping-cart-2-line"></i>
+            </button>
           </div>
           <button id="sheet-buy-now" class="btn btn-primary btn-buy-now">Buy Now</button>
-          <button id="sheet-add-cart" class="btn btn-cart-icon" aria-label="Add to cart">
-            <i class="ri-shopping-cart-2-line"></i>
-          </button>
         </div>
       </div>
     </div>
@@ -454,6 +496,22 @@
       </div>
       <button id="btn-success-orders" class="btn btn-primary btn-full">View my orders</button>
       <button id="btn-success-home" class="btn btn-ghost btn-full">Continue shopping</button>
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS SHEET -->
+  <div id="notif-sheet" class="sheet-overlay hidden" aria-hidden="true">
+    <div class="sheet-backdrop" id="notif-backdrop"></div>
+    <div class="sheet sheet-small" role="dialog" aria-modal="true" aria-label="Notifications">
+      <div class="sheet-handle" id="notif-handle"></div>
+      <div class="checkout-header">
+        <div class="header-spacer"></div>
+        <h2 class="page-title">Notifications</h2>
+        <button class="icon-btn" id="notif-close" aria-label="Close"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="sheet-body">
+        <div id="notif-list" class="notif-list"></div>
+      </div>
     </div>
   </div>
 
