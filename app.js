@@ -159,6 +159,8 @@
   let toastTimer = null;
   let activeOrderTab = 'to-ship';
   let selectedReviewRating = 0;
+  let reviewModalRating = 0;
+  let reviewModalOrderId = null;
 
   // -------------------- DOM HELPERS --------------------
   const $ = (id) => document.getElementById(id);
@@ -647,7 +649,11 @@
     }
 
     // scroll to top of app content
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    if (dom.app) dom.app.scrollTop = 0;
   }
 
   function goToSearch(prefillCategory) {
@@ -664,6 +670,7 @@
     renderHome();
     renderCartBadge();
     renderNotifBadge();
+    updateOrderTabCounts();
   }
 
   function getNotifications() {
@@ -924,8 +931,23 @@
     renderNotifBadge();
   }
 
+  function updateOrderTabCounts() {
+    if (!currentUser) return;
+    const counts = {
+      'to-ship': getOrdersByTab(currentUser.id, 'to-ship').length,
+      'to-receive': getOrdersByTab(currentUser.id, 'to-receive').length,
+      'to-review': getUserOrders(currentUser.id).map(normalizeOrder).filter(o => o.status === 'to-review').length,
+      'returns': getOrdersByTab(currentUser.id, 'returns').length
+    };
+    Object.keys(counts).forEach(key => {
+      const el = $('count-' + key);
+      if (el) el.textContent = String(counts[key]);
+    });
+  }
+
   function renderOrders() {
     if (!currentUser) return;
+    updateOrderTabCounts();
     const orders = getOrdersByTab(currentUser.id, activeOrderTab);
     $$('.order-tab', dom.orderTabs).forEach(btn => btn.classList.toggle('active', btn.dataset.orderTab === activeOrderTab));
 
@@ -1026,7 +1048,7 @@
         const action = btn.dataset.orderAction;
         if (action === 'ship') { updateOrderStatus(id, 'to-receive'); showToast('Order marked as shipped.'); setOrderTab('to-receive'); }
         if (action === 'receive') { updateOrderStatus(id, 'to-review'); showToast('Order marked as received.'); setOrderTab('to-review'); }
-        if (action === 'review') { updateOrderStatus(id, 'completed'); showToast('Thanks! Review marked as completed.'); }
+        if (action === 'review') { openReviewModal(id); }
         if (action === 'return') {
           openConfirm({
             title: 'Request return?',
@@ -1139,6 +1161,74 @@
     setReviewRating(0);
     renderProductReviews(selectedProduct);
     showToast('Review submitted. Thanks for your feedback!');
+  }
+
+  function setReviewModalRating(rating) {
+    reviewModalRating = rating;
+    if (!dom.reviewModalStars) return;
+    $$('.star-pick', dom.reviewModalStars).forEach(btn => {
+      const val = Number(btn.dataset.rate || 0);
+      btn.classList.toggle('active', val <= rating);
+    });
+  }
+  function openReviewModal(orderId) {
+    if (!currentUser) return;
+    const order = getUserOrders(currentUser.id).map(normalizeOrder).find(o => o.id === orderId);
+    if (!order) return;
+    reviewModalOrderId = orderId;
+    setReviewModalRating(0);
+    dom.reviewModalText.value = '';
+    dom.reviewModalError.textContent = '';
+    const names = order.items.map(i => i.name).filter(Boolean);
+    dom.reviewModalTitle.textContent = 'Review your order';
+    dom.reviewModalMeta.textContent = `${order.id} • ${names.slice(0,2).join(', ')}${names.length > 2 ? ` +${names.length - 2} more` : ''}`;
+    dom.reviewModal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeReviewModal() {
+    if (!dom.reviewModal) return;
+    dom.reviewModal.classList.add('hidden');
+    reviewModalOrderId = null;
+    reviewModalRating = 0;
+    if (dom.productSheet.classList.contains('hidden') &&
+        dom.checkoutSheet.classList.contains('hidden') &&
+        (!dom.notifSheet || dom.notifSheet.classList.contains('hidden')) &&
+        dom.confirmModal.classList.contains('hidden') &&
+        dom.successOverlay.classList.contains('hidden')) {
+      document.body.style.overflow = '';
+    }
+  }
+  function submitOrderReview() {
+    if (!currentUser || !reviewModalOrderId) return;
+    const order = getUserOrders(currentUser.id).find(o => o.id === reviewModalOrderId);
+    if (!order) return;
+    const text = (dom.reviewModalText.value || '').trim();
+    if (!reviewModalRating) { dom.reviewModalError.textContent = 'Please select a star rating.'; return; }
+    if (!text) { dom.reviewModalError.textContent = 'Please write your review.'; dom.reviewModalText.focus(); return; }
+    if (text.length < 8) { dom.reviewModalError.textContent = 'Please add a bit more detail to your review.'; dom.reviewModalText.focus(); return; }
+
+    const stored = loadStoredReviews();
+    const name = ((getUserProfile(currentUser.id).name || currentUser.name || 'You').trim()) || 'You';
+    order.items.forEach(it => {
+      if (!it.productId) return;
+      const list = Array.isArray(stored[it.productId]) ? stored[it.productId] : [];
+      list.unshift({ name, stars: reviewModalRating, text, createdAt: new Date().toISOString(), orderId: order.id });
+      stored[it.productId] = list.slice(0, 10);
+    });
+    saveStoredReviews(stored);
+
+    order.reviewSubmitted = true;
+    order.status = 'completed';
+    order.reviewedAt = new Date().toISOString();
+    order.review = { stars: reviewModalRating, text };
+    saveDB();
+
+    closeReviewModal();
+    renderOrders();
+    renderProfile();
+    renderNotifBadge();
+    if (selectedProduct) renderProductReviews(selectedProduct);
+    showToast('Review submitted. Thank you!');
   }
 
   function openProductSheet(productId) {
@@ -1550,7 +1640,7 @@
     el.classList.remove('hidden');
     el.setAttribute('aria-hidden', 'false');
     const sheet = el.querySelector('.sheet');
-    if (sheet) { sheet.style.transition = ''; sheet.style.transform = ''; }
+    if (sheet) { sheet.style.transition = ''; sheet.style.transform = ''; sheet.scrollTop = 0; }
     document.body.style.overflow = 'hidden';
   }
   function closeSheet(el) {
@@ -1564,6 +1654,7 @@
         dom.checkoutSheet.classList.contains('hidden') &&
         (!dom.notifSheet || dom.notifSheet.classList.contains('hidden')) &&
         (!dom.wishlistSheet || dom.wishlistSheet.classList.contains('hidden')) &&
+        (!dom.reviewModal || dom.reviewModal.classList.contains('hidden')) &&
         dom.confirmModal.classList.contains('hidden') &&
         dom.successOverlay.classList.contains('hidden')) {
       document.body.style.overflow = '';
@@ -1572,6 +1663,7 @@
   function closeAllSheets() {
     [dom.productSheet, dom.checkoutSheet, dom.notifSheet].forEach(el => { if (el && !el.classList.contains('hidden')) closeSheet(el); });
     dom.confirmModal.classList.add('hidden');
+    if (dom.reviewModal) dom.reviewModal.classList.add('hidden');
     dom.successOverlay.classList.add('hidden');
     document.body.style.overflow = '';
   }
@@ -1624,12 +1716,25 @@
     pendingConfirmAction = onOk;
     dom.confirmModal.classList.remove('hidden');
   }
+  function openConfirm({ title, message, okText = 'Confirm', cancelText = 'Cancel', danger = false, onOk = null }) {
+    dom.confirmTitle.textContent = title || 'Are you sure?';
+    dom.confirmMsg.textContent = message || '';
+    dom.confirmOk.textContent = okText;
+    dom.confirmCancel.textContent = cancelText;
+    dom.confirmOk.className = 'btn ' + (danger ? 'btn-danger' : 'btn-primary');
+    pendingConfirmAction = onOk;
+    dom.confirmModal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
   function closeConfirm() {
     dom.confirmModal.classList.add('hidden');
     pendingConfirmAction = null;
     if (dom.productSheet.classList.contains('hidden') &&
         dom.checkoutSheet.classList.contains('hidden') &&
+        (!dom.notifSheet || dom.notifSheet.classList.contains('hidden')) &&
         (!dom.wishlistSheet || dom.wishlistSheet.classList.contains('hidden')) &&
+        (!dom.reviewModal || dom.reviewModal.classList.contains('hidden')) &&
         dom.successOverlay.classList.contains('hidden')) {
       document.body.style.overflow = '';
     }
@@ -1776,6 +1881,21 @@
     if (dom.notifBackdrop) dom.notifBackdrop.addEventListener('click', () => closeSheet(dom.notifSheet));
     if (dom.notifClose) dom.notifClose.addEventListener('click', () => closeSheet(dom.notifSheet));
 
+    // Review modal
+    if (dom.reviewModalStars) {
+      dom.reviewModalStars.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-rate]');
+        if (!btn) return;
+        setReviewModalRating(Number(btn.dataset.rate || 0));
+        dom.reviewModalError.textContent = '';
+      });
+    }
+    if (dom.reviewModalClose) dom.reviewModalClose.addEventListener('click', closeReviewModal);
+    if (dom.reviewModalCancel) dom.reviewModalCancel.addEventListener('click', closeReviewModal);
+    if (dom.reviewModalBackdrop) dom.reviewModalBackdrop.addEventListener('click', closeReviewModal);
+    if (dom.reviewModalSubmit) dom.reviewModalSubmit.addEventListener('click', submitOrderReview);
+    if (dom.reviewModalText) dom.reviewModalText.addEventListener('input', () => { dom.reviewModalError.textContent = ''; });
+
     // Product sheet
     dom.sheetBackdrop.addEventListener('click', closeProductSheet);
     dom.sheetClose.addEventListener('click', closeProductSheet);
@@ -1846,6 +1966,7 @@
     // Global escape
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
+      if (dom.reviewModal && !dom.reviewModal.classList.contains('hidden')) { closeReviewModal(); return; }
       if (!dom.confirmModal.classList.contains('hidden')) { closeConfirm(); return; }
       if (!dom.successOverlay.classList.contains('hidden')) { hideSuccess(); return; }
       if (dom.wishlistSheet && !dom.wishlistSheet.classList.contains('hidden')) { closeSheet(dom.wishlistSheet); return; }

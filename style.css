@@ -1169,12 +1169,27 @@ input, textarea {
   font-size: 13px;
   font-weight: 700;
   border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 .order-tab.active {
   background: #eaf5f0;
   color: var(--brand-dark);
   border-color: #d7e9e1;
 }
+.order-tab-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(24,33,30,0.08);
+  color: inherit;
+  font-size: 11px;
+  line-height: 20px;
+  text-align: center;
+}
+.order-tab.active .order-tab-count { background: rgba(26,127,90,0.14); }
 .orders-list { display: flex; flex-direction: column; gap: 14px; }
 .order-card {
   background: var(--surface);

@@ -241,10 +241,10 @@
         <div class="header-spacer"></div>
       </div>
       <div class="order-tabs" id="order-tabs">
-        <button class="order-tab active" data-order-tab="to-ship">To Ship</button>
-        <button class="order-tab" data-order-tab="to-receive">To Receive</button>
-        <button class="order-tab" data-order-tab="to-review">To Review</button>
-        <button class="order-tab" data-order-tab="returns">Returns</button>
+        <button class="order-tab active" data-order-tab="to-ship">To Ship <span class="order-tab-count" id="count-to-ship">0</span></button>
+        <button class="order-tab" data-order-tab="to-receive">To Receive <span class="order-tab-count" id="count-to-receive">0</span></button>
+        <button class="order-tab" data-order-tab="to-review">To Review <span class="order-tab-count" id="count-to-review">0</span></button>
+        <button class="order-tab" data-order-tab="returns">Returns <span class="order-tab-count" id="count-returns">0</span></button>
       </div>
       <div id="orders-list" class="orders-list"></div>
       <div id="orders-empty" class="empty-state hidden">
@@ -538,6 +538,29 @@
       </div>
       <div class="sheet-body">
         <div id="notif-list" class="notif-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REVIEW MODAL -->
+  <div id="review-modal" class="modal-overlay hidden">
+    <div class="modal-card modal-card-review">
+      <button class="icon-btn review-modal-close" id="review-modal-close" aria-label="Close"><i class="ri-close-line"></i></button>
+      <div class="modal-icon"><i class="ri-star-smile-line"></i></div>
+      <h3 id="review-modal-title" class="modal-title">Review your order</h3>
+      <p id="review-modal-meta" class="modal-msg"></p>
+      <div class="review-star-picker review-star-picker-modal" id="review-modal-stars" aria-label="Select rating">
+        <button type="button" class="star-pick" data-rate="1" aria-label="1 star"><i class="ri-star-fill"></i></button>
+        <button type="button" class="star-pick" data-rate="2" aria-label="2 stars"><i class="ri-star-fill"></i></button>
+        <button type="button" class="star-pick" data-rate="3" aria-label="3 stars"><i class="ri-star-fill"></i></button>
+        <button type="button" class="star-pick" data-rate="4" aria-label="4 stars"><i class="ri-star-fill"></i></button>
+        <button type="button" class="star-pick" data-rate="5" aria-label="5 stars"><i class="ri-star-fill"></i></button>
+      </div>
+      <textarea id="review-modal-text" class="input input-textarea review-textarea" rows="4" placeholder="Share your experience (what you liked, fit, quality, etc.)"></textarea>
+      <p id="review-modal-error" class="field-error" aria-live="polite"></p>
+      <div class="modal-actions">
+        <button id="review-modal-cancel" class="btn btn-ghost">Cancel</button>
+        <button id="review-modal-submit" class="btn btn-primary">Submit review</button>
       </div>
     </div>
   </div>
