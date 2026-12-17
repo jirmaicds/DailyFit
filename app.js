@@ -233,6 +233,9 @@
     // orders
     ordersList: $('orders-list'),
     ordersEmpty: $('orders-empty'),
+    ordersEmptyTitle: $('orders-empty-title'),
+    ordersEmptyMsg: $('orders-empty-msg'),
+    orderTabs: $('order-tabs'),
     btnOrdersShop: $('btn-orders-shop'),
 
     // profile
@@ -1660,7 +1663,11 @@
 
     // Search
     const deliveryBack = $('delivery-back');
+    const ordersBack = $('orders-back');
+    const wishlistBack = $('wishlist-back');
     if (deliveryBack) deliveryBack.addEventListener('click', () => showView('profile'));
+    if (ordersBack) ordersBack.addEventListener('click', () => showView('profile'));
+    if (wishlistBack) wishlistBack.addEventListener('click', () => showView('profile'));
     dom.searchInput.addEventListener('input', (e) => {
       searchQuery = e.target.value;
       dom.searchClear.classList.toggle('hidden', !searchQuery);
