@@ -33,7 +33,11 @@
       badge: 'Popular',
       rating: 4.6,
       reviews: 128,
-      description: 'A clean, everyday polo with a comfortable fit and a sharp collar. Easy to dress up or down for campus, errands, or casual meetups.'
+      description: 'A clean, everyday polo with a comfortable fit and a sharp collar. Easy to dress up or down for campus, errands, or casual meetups.',
+      reviewList: [
+        { name: 'Mia R.', stars: 5, text: 'Fits perfectly and looks clean with jeans. The fabric feels soft and premium.' },
+        { name: 'Kevin L.', stars: 4, text: 'Great everyday polo. Comfortable for long days and still looks neat.' }
+      ]
     },
     {
       id: 'p2',
@@ -44,7 +48,11 @@
       badge: 'Value',
       rating: 4.5,
       reviews: 96,
-      description: 'Lightweight hoodie with water-resistant fabric for unpredictable weather. Soft inside, durable outside, and built for daily use.'
+      description: 'Lightweight hoodie with water-resistant fabric for unpredictable weather. Soft inside, durable outside, and built for daily use.',
+      reviewList: [
+        { name: 'Janelle P.', stars: 5, text: 'Saved me on a rainy commute. Light but still keeps me comfortable.' },
+        { name: 'Arman D.', stars: 4, text: 'Nice quality for the price. The material feels sturdy and easy to wear.' }
+      ]
     },
     {
       id: 'p3',
@@ -55,7 +63,11 @@
       badge: 'Budget pick',
       rating: 4.4,
       reviews: 74,
-      description: 'A relaxed blue sweatshirt that pairs with anything. Cozy, breathable, and perfect for easy everyday wear.'
+      description: 'A relaxed blue sweatshirt that pairs with anything. Cozy, breathable, and perfect for easy everyday wear.',
+      reviewList: [
+        { name: 'Sofia T.', stars: 5, text: 'Super cozy and the color is exactly like the photo. I wear it a lot.' },
+        { name: 'Ben C.', stars: 4, text: 'Comfortable and affordable. Great for casual days.' }
+      ]
     },
     {
       id: 'p4',
@@ -66,7 +78,11 @@
       badge: 'New',
       rating: 4.8,
       reviews: 52,
-      description: 'Urban-inspired hooded jacket with a structured silhouette. Keeps you warm while giving your outfit a modern edge.'
+      description: 'Urban-inspired hooded jacket with a structured silhouette. Keeps you warm while giving your outfit a modern edge.',
+      reviewList: [
+        { name: 'Liam G.', stars: 5, text: 'The fit is sharp and it instantly upgrades my outfit. Really solid jacket.' },
+        { name: 'Nina S.', stars: 5, text: 'Love the hood and structure. Warm without feeling bulky.' }
+      ]
     },
     {
       id: 'p5',
@@ -77,7 +93,11 @@
       badge: 'Premium',
       rating: 4.9,
       reviews: 41,
-      description: 'Built for chilly days with a warm, protective layer and a comfortable fit. A reliable outer layer when the temperature drops.'
+      description: 'Built for chilly days with a warm, protective layer and a comfortable fit. A reliable outer layer when the temperature drops.',
+      reviewList: [
+        { name: 'Paolo M.', stars: 5, text: 'Very warm and comfortable. Feels premium and worth it for cold days.' },
+        { name: 'Hannah E.', stars: 5, text: 'Great insulation and the fit is flattering. My go-to jacket now.' }
+      ]
     },
     {
       id: 'p6',
@@ -88,7 +108,11 @@
       badge: 'Active',
       rating: 4.7,
       reviews: 63,
-      description: 'A sporty, flexible jacket made for movement. Great for warm-ups, travel, or adding an athletic touch to your look.'
+      description: 'A sporty, flexible jacket made for movement. Great for warm-ups, travel, or adding an athletic touch to your look.',
+      reviewList: [
+        { name: 'Rico A.', stars: 5, text: 'Light and easy to move in. Perfect for walks and quick workouts.' },
+        { name: 'Dana V.', stars: 4, text: 'Comfortable fit and sporty look. Pairs well with sneakers.' }
+      ]
     },
     {
       id: 'p7',
@@ -99,7 +123,11 @@
       badge: 'Trending',
       rating: 4.6,
       reviews: 38,
-      description: 'Utility-inspired jacket with a versatile olive tone. Practical, stylish, and easy to layer over tees or hoodies.'
+      description: 'Utility-inspired jacket with a versatile olive tone. Practical, stylish, and easy to layer over tees or hoodies.',
+      reviewList: [
+        { name: 'Carla J.', stars: 5, text: 'The olive color is beautiful and easy to style. Lots of compliments.' },
+        { name: 'Mark O.', stars: 4, text: 'Useful pockets and nice fit. Feels durable for everyday use.' }
+      ]
     },
     {
       id: 'p8',
@@ -110,7 +138,11 @@
       badge: 'Fresh',
       rating: 4.5,
       reviews: 59,
-      description: 'A fresh polo with a standout color for sunny days. Lightweight, comfortable, and made to keep your look bright.'
+      description: 'A fresh polo with a standout color for sunny days. Lightweight, comfortable, and made to keep your look bright.',
+      reviewList: [
+        { name: 'Ella W.', stars: 5, text: 'Bright and cheerful color! The fabric is breathable and comfy.' },
+        { name: 'Josh N.', stars: 4, text: 'Great summer polo. Looks fresh and feels light on the skin.' }
+      ]
     }
   ];
 
@@ -124,6 +156,7 @@
   let selectedQty = 1;
   let pendingConfirmAction = null;
   let toastTimer = null;
+  let activeOrderTab = 'to-ship';
 
   // -------------------- DOM HELPERS --------------------
   const $ = (id) => document.getElementById(id);
@@ -864,16 +897,52 @@
     dom.navCartBadge.classList.toggle('show', count > 0);
   }
 
+  function setOrderTab(tab) {
+    activeOrderTab = tab;
+    $$('.order-tab', dom.orderTabs).forEach(btn => btn.classList.toggle('active', btn.dataset.orderTab === tab));
+    renderOrders();
+  }
+
+  function updateOrderStatus(orderId, nextStatus) {
+    if (!currentUser) return;
+    const order = getUserOrders(currentUser.id).find(o => o.id === orderId);
+    if (!order) return;
+    normalizeOrder(order);
+    order.status = nextStatus;
+    if (nextStatus === 'to-receive') order.shippedAt = new Date().toISOString();
+    if (nextStatus === 'to-review') order.receivedAt = new Date().toISOString();
+    if (nextStatus === 'completed') { order.reviewSubmitted = true; order.reviewedAt = new Date().toISOString(); }
+    if (nextStatus === 'return-requested') order.returnRequestedAt = new Date().toISOString();
+    saveDB();
+    renderOrders();
+    renderProfile();
+    renderNotifBadge();
+  }
+
   function renderOrders() {
     if (!currentUser) return;
-    const orders = getUserOrders(currentUser.id).slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const orders = getOrdersByTab(currentUser.id, activeOrderTab);
+    $$('.order-tab', dom.orderTabs).forEach(btn => btn.classList.toggle('active', btn.dataset.orderTab === activeOrderTab));
+
+    const emptyCopy = {
+      'to-ship': ['No orders to ship', 'Orders waiting to be shipped will appear here.'],
+      'to-receive': ['No orders to receive', 'Orders on the way will appear here.'],
+      'to-review': ['No orders to review', 'Delivered orders you can review will appear here.'],
+      'returns': ['No return requests', 'Items you requested to return will appear here.']
+    };
+    const [title, msg] = emptyCopy[activeOrderTab] || emptyCopy['to-ship'];
+
     if (orders.length === 0) {
       dom.ordersList.innerHTML = '';
       dom.ordersEmpty.classList.remove('hidden');
+      if (dom.ordersEmptyTitle) dom.ordersEmptyTitle.textContent = title;
+      if (dom.ordersEmptyMsg) dom.ordersEmptyMsg.textContent = msg;
       return;
     }
     dom.ordersEmpty.classList.add('hidden');
+
     dom.ordersList.innerHTML = orders.map(order => {
+      normalizeOrder(order);
       const thumbItems = order.items.slice(0, 4);
       const more = order.items.length - thumbItems.length;
       const thumbs = thumbItems.map(it => {
@@ -890,6 +959,22 @@
         return `<li class="order-item-line"><span class="order-item-qty">${qty}x</span><span class="order-item-name">${name}</span></li>`;
       }).join('');
 
+      let actions = '';
+      if (order.status === 'to-ship') {
+        actions = `<button class="btn btn-secondary btn-sm" data-order-action="ship" data-order-id="${order.id}">Mark as Shipped</button>`;
+      } else if (order.status === 'to-receive') {
+        actions = `<button class="btn btn-primary btn-sm" data-order-action="receive" data-order-id="${order.id}">Order Received</button>`;
+      } else if (order.status === 'to-review') {
+        actions = `
+          <button class="btn btn-secondary btn-sm" data-order-action="review" data-order-id="${order.id}">${order.reviewSubmitted ? 'Reviewed' : 'Mark Reviewed'}</button>
+          <button class="btn btn-ghost btn-sm" data-order-action="return" data-order-id="${order.id}">Request Return</button>
+        `;
+      } else if (order.status === 'completed') {
+        actions = `<span class="order-note"><i class="ri-check-line"></i> Review completed</span>`;
+      } else if (order.status === 'return-requested') {
+        actions = `<span class="order-note warn"><i class="ri-arrow-go-back-line"></i> Return requested</span>`;
+      }
+
       return `
         <article class="order-card">
           <div class="order-top">
@@ -897,7 +982,7 @@
               <p class="order-id">${escapeHTML(order.id)}</p>
               <p class="order-date">${escapeHTML(formatDate(order.createdAt))}</p>
             </div>
-            <span class="order-status">${escapeHTML(order.status || 'Placed')}</span>
+            <span class="order-status status-${escapeHTML(order.status)}">${escapeHTML(orderStatusLabel(order.status))}</span>
           </div>
           <div class="order-main">
             <div class="order-thumbs">${thumbs}</div>
@@ -916,6 +1001,7 @@
               <p class="order-total">${formatPrice(order.total)}</p>
             </div>
           </div>
+          ${actions ? `<div class="order-actions">${actions}</div>` : ''}
         </article>
       `;
     }).join('');
@@ -926,6 +1012,25 @@
         e.stopPropagation();
         const pid = el.getAttribute('data-order-product-id');
         if (pid) openProductSheet(pid);
+      });
+    });
+
+    $$('[data-order-action]', dom.ordersList).forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.orderId;
+        const action = btn.dataset.orderAction;
+        if (action === 'ship') { updateOrderStatus(id, 'to-receive'); showToast('Order marked as shipped.'); setOrderTab('to-receive'); }
+        if (action === 'receive') { updateOrderStatus(id, 'to-review'); showToast('Order marked as received.'); setOrderTab('to-review'); }
+        if (action === 'review') { updateOrderStatus(id, 'completed'); showToast('Thanks! Review marked as completed.'); }
+        if (action === 'return') {
+          openConfirm({
+            title: 'Request return?',
+            message: 'This will mark the order as a return request (demo).',
+            okText: 'Request return',
+            danger: false,
+            onOk: () => { updateOrderStatus(id, 'return-requested'); showToast('Return request submitted.'); setOrderTab('returns'); }
+          });
+        }
       });
     });
   }
@@ -954,6 +1059,35 @@
     });
   }
   // -------------------- CATALOG / PRODUCT SHEET --------------------
+  function starsHTML(rating) {
+    const full = Math.floor(rating);
+    const half = rating - full >= 0.5;
+    let out = '';
+    for (let i = 0; i < 5; i++) {
+      if (i < full) out += '<i class="ri-star-fill"></i>';
+      else if (i === full && half) out += '<i class="ri-star-half-fill"></i>';
+      else out += '<i class="ri-star-line"></i>';
+    }
+    return out;
+  }
+
+  function renderProductReviews(product) {
+    if (!dom.sheetReviews) return;
+    const list = Array.isArray(product.reviewList) ? product.reviewList : [];
+    dom.sheetReviews.innerHTML = list.map(r => `
+      <div class="review-item">
+        <div class="review-top">
+          <div>
+            <p class="review-name">${escapeHTML(r.name)}</p>
+            <div class="review-stars" aria-label="${r.stars} out of 5 stars">${starsHTML(r.stars)}</div>
+          </div>
+          <span class="review-badge">Verified</span>
+        </div>
+        <p class="review-text">${escapeHTML(r.text)}</p>
+      </div>
+    `).join('');
+  }
+
   function openProductSheet(productId) {
     const p = getProduct(productId);
     if (!p) return;
@@ -967,6 +1101,7 @@
     dom.sheetRatingText.textContent = `${p.rating.toFixed(1)} (${p.reviews} reviews)`;
     dom.sheetDesc.textContent = p.description;
     dom.sheetQty.textContent = '1';
+    renderProductReviews(p);
     syncSheetWish();
     openSheet(dom.productSheet);
   }
@@ -1220,6 +1355,39 @@
     return checked ? checked.value : 'Cash on Delivery';
   }
 
+  function orderStatusLabel(status) {
+    const map = {
+      'to-ship': 'To Ship',
+      'to-receive': 'To Receive',
+      'to-review': 'To Review',
+      'completed': 'Completed',
+      'return-requested': 'Return Requested'
+    };
+    return map[status] || status || 'To Ship';
+  }
+
+  function normalizeOrder(order) {
+    if (!order.status || order.status === 'Placed') order.status = 'to-ship';
+    if (!order.statusKey) {
+      // map legacy
+      if (order.status === 'To Ship') order.status = 'to-ship';
+      if (order.status === 'To Receive') order.status = 'to-receive';
+      if (order.status === 'To Review') order.status = 'to-review';
+    }
+    return order;
+  }
+
+  function getOrdersByTab(userId, tab) {
+    return getUserOrders(userId)
+      .map(normalizeOrder)
+      .filter(o => {
+        if (tab === 'returns') return o.status === 'return-requested';
+        if (tab === 'to-review') return o.status === 'to-review' || o.status === 'completed';
+        return o.status === tab;
+      })
+      .sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
   function placeOrder() {
     if (!currentUser) return;
     const cart = getUserCart(currentUser.id);
@@ -1249,7 +1417,7 @@
     const order = {
       id: 'DF-' + Date.now().toString().slice(-6) + Math.random().toString(36).slice(2,5).toUpperCase(),
       createdAt: new Date().toISOString(),
-      status: 'Placed',
+      status: 'to-ship',
       items: cart.map(item => {
         const p = getProduct(item.productId);
         return {
@@ -1264,7 +1432,9 @@
       delivery,
       total,
       paymentMethod,
-      deliveryDetails: { name, phone, address }
+      deliveryDetails: { name, phone, address },
+      reviewSubmitted: false,
+      returnReason: ''
     };
 
     getUserOrders(currentUser.id).push(order);
@@ -1520,6 +1690,13 @@
 
     // Orders
     dom.btnOrdersShop.addEventListener('click', () => showView('home'));
+    if (dom.orderTabs) {
+      dom.orderTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-order-tab]');
+        if (!btn) return;
+        setOrderTab(btn.dataset.orderTab);
+      });
+    }
 
     // Profile
     dom.menuOrders.addEventListener('click', () => showView('orders'));
