@@ -273,6 +273,7 @@
     sheetPrice: $('sheet-price'),
     sheetRatingText: $('sheet-rating-text'),
     sheetDesc: $('sheet-desc'),
+    sheetReviews: $('sheet-reviews'),
     sheetQty: $('sheet-qty'),
     sheetQtyDec: $('sheet-qty-dec'),
     sheetQtyInc: $('sheet-qty-inc'),
