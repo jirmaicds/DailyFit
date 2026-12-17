@@ -11,6 +11,7 @@
   // -------------------- CONSTANTS --------------------
   const DB_KEY = 'dailyfit_db_v1';
   const SESSION_KEY = 'dailyfit_session_v1';
+  const REVIEWS_KEY = 'dailyfit_reviews_v1';
   const DELIVERY_FEE = 5;
   const FREE_DELIVERY_MIN = 100;
 
@@ -157,6 +158,7 @@
   let pendingConfirmAction = null;
   let toastTimer = null;
   let activeOrderTab = 'to-ship';
+  let selectedReviewRating = 0;
 
   // -------------------- DOM HELPERS --------------------
   const $ = (id) => document.getElementById(id);
@@ -1074,21 +1076,69 @@
     return out;
   }
 
+  function loadStoredReviews() {
+    try {
+      const raw = localStorage.getItem(REVIEWS_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) { return {}; }
+  }
+  function saveStoredReviews(map) { localStorage.setItem(REVIEWS_KEY, JSON.stringify(map)); }
+  function getProductReviews(product) {
+    const stored = loadStoredReviews();
+    const userReviews = Array.isArray(stored[product.id]) ? stored[product.id] : [];
+    const base = Array.isArray(product.reviewList) ? product.reviewList.map(r => ({ ...r, source: 'preset' })) : [];
+    return [...userReviews.map(r => ({ ...r, source: 'user' })), ...base];
+  }
+
+  function setReviewRating(rating) {
+    selectedReviewRating = rating;
+    if (!dom.reviewStarPicker) return;
+    $$('.star-pick', dom.reviewStarPicker).forEach(btn => {
+      const val = Number(btn.dataset.rate || 0);
+      btn.classList.toggle('active', val <= rating);
+      btn.setAttribute('aria-pressed', val <= rating ? 'true' : 'false');
+    });
+  }
+
   function renderProductReviews(product) {
     if (!dom.sheetReviews) return;
-    const list = Array.isArray(product.reviewList) ? product.reviewList : [];
+    const list = getProductReviews(product);
     dom.sheetReviews.innerHTML = list.map(r => `
-      <div class="review-item">
+      <div class="review-item ${r.source === 'user' ? 'review-item-user' : ''}">
         <div class="review-top">
           <div>
-            <p class="review-name">${escapeHTML(r.name)}</p>
-            <div class="review-stars" aria-label="${r.stars} out of 5 stars">${starsHTML(r.stars)}</div>
+            <p class="review-name">${escapeHTML(r.name || 'You')}</p>
+            <div class="review-stars" aria-label="${Number(r.stars) || 0} out of 5 stars">${starsHTML(Number(r.stars) || 0)}</div>
           </div>
-          <span class="review-badge">Verified</span>
+          <span class="review-badge">${r.source === 'user' ? 'Your review' : 'Verified'}</span>
         </div>
-        <p class="review-text">${escapeHTML(r.text)}</p>
+        <p class="review-text">${escapeHTML(r.text || '')}</p>
       </div>
     `).join('');
+  }
+
+  function submitReview() {
+    if (!selectedProduct) return;
+    if (!currentUser) { dom.reviewError.textContent = 'Please sign in to leave a review.'; return; }
+    const text = (dom.reviewText.value || '').trim();
+    if (!selectedReviewRating) { dom.reviewError.textContent = 'Please select a star rating.'; return; }
+    if (!text) { dom.reviewError.textContent = 'Please write your review.'; dom.reviewText.focus(); return; }
+    if (text.length < 8) { dom.reviewError.textContent = 'Please add a bit more detail to your review.'; dom.reviewText.focus(); return; }
+
+    const stored = loadStoredReviews();
+    const list = Array.isArray(stored[selectedProduct.id]) ? stored[selectedProduct.id] : [];
+    const name = ((getUserProfile(currentUser.id).name || currentUser.name || 'You').trim()) || 'You';
+    list.unshift({ name, stars: selectedReviewRating, text, createdAt: new Date().toISOString() });
+    stored[selectedProduct.id] = list.slice(0, 10);
+    saveStoredReviews(stored);
+
+    dom.reviewText.value = '';
+    dom.reviewError.textContent = '';
+    setReviewRating(0);
+    renderProductReviews(selectedProduct);
+    showToast('Review submitted. Thanks for your feedback!');
   }
 
   function openProductSheet(productId) {
@@ -1104,6 +1154,9 @@
     dom.sheetRatingText.textContent = `${p.rating.toFixed(1)} (${p.reviews} reviews)`;
     dom.sheetDesc.textContent = p.description;
     dom.sheetQty.textContent = '1';
+    if (dom.reviewText) dom.reviewText.value = '';
+    if (dom.reviewError) dom.reviewError.textContent = '';
+    setReviewRating(0);
     renderProductReviews(p);
     syncSheetWish();
     openSheet(dom.productSheet);
@@ -1726,6 +1779,16 @@
     // Product sheet
     dom.sheetBackdrop.addEventListener('click', closeProductSheet);
     dom.sheetClose.addEventListener('click', closeProductSheet);
+    if (dom.reviewStarPicker) {
+      dom.reviewStarPicker.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-rate]');
+        if (!btn) return;
+        setReviewRating(Number(btn.dataset.rate || 0));
+        if (dom.reviewError) dom.reviewError.textContent = '';
+      });
+    }
+    if (dom.btnSubmitReview) dom.btnSubmitReview.addEventListener('click', submitReview);
+    if (dom.reviewText) dom.reviewText.addEventListener('input', () => { if (dom.reviewError) dom.reviewError.textContent = ''; });
     bindSheetDrag(dom.productSheet, dom.productSheet.querySelector('.sheet-handle'), closeProductSheet);
     bindSheetDrag(dom.notifSheet, dom.notifHandle, () => closeSheet(dom.notifSheet));
     dom.sheetQtyDec.addEventListener('click', () => setSheetQty(selectedQty - 1));

@@ -1608,6 +1608,23 @@ input, textarea {
   gap: 8px;
   margin-bottom: 22px;
 }
+.reviews-block { margin-bottom: 22px; padding-top: 18px; border-top: 1px solid #edf1f0; }
+.reviews-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+.reviews-title { font-size:16px; font-weight:700; color:var(--ink); }
+.reviews-note { font-size:12px; color:var(--ink-soft); font-weight:500; }
+.review-form { background:#fbfdfc; border:1px solid #e8eeec; border-radius:16px; padding:14px; margin-bottom:12px; }
+.review-star-picker { display:flex; gap:6px; margin-bottom:10px; }
+.star-pick { width:36px; height:36px; border-radius:10px; border:1px solid #e6ece9; background:#fff; color:#d5dde0; font-size:20px; display:inline-flex; align-items:center; justify-content:center; }
+.star-pick.active { color:#f0a93a; background:#fffaf0; border-color:#f3dfb1; }
+.review-textarea { min-height:84px; resize:vertical; }
+.reviews-list { display:flex; flex-direction:column; gap:10px; }
+.review-item { background:#f8faf9; border:1px solid #edf1f0; border-radius:14px; padding:12px 14px; }
+.review-item-user { background:#f4faf7; border-color:#dceee6; }
+.review-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:6px; }
+.review-name { font-size:13px; font-weight:700; color:var(--ink); margin-bottom:3px; }
+.review-stars { color:#f0a93a; font-size:13px; display:flex; gap:2px; }
+.review-badge { font-size:10px; font-weight:700; color:var(--brand-dark); background:#eaf5f0; padding:5px 8px; border-radius:999px; white-space:nowrap; }
+.review-text { font-size:13px; color:var(--ink-muted); line-height:1.6; white-space:pre-wrap; }
 .meta-pill {
   display: inline-flex;
   align-items: center;
