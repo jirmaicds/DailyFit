@@ -652,7 +652,7 @@
     if (viewName === 'home') renderHome();
     if (viewName === 'search') renderSearch();
     if (viewName === 'cart') renderCart();
-    if (viewName === 'orders') renderOrders();
+    if (viewName === 'orders') { activeOrderTab = 'to-ship'; renderOrders(); }
     if (viewName === 'profile') renderProfile();
     if (viewName === 'wishlist') renderWishlist();
     if (viewName === 'delivery') renderDeliveryDetails();
