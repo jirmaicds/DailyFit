@@ -1,0 +1,1473 @@
+/**
+ * DailyFit Mobile Commerce
+ * - Local "database" backed by localStorage (DB_KEY)
+ * - Auth: email -> password flow + demo account + local registration
+ * - Catalog, search/filter, product details, cart, wishlist, checkout, orders
+ */
+
+(() => {
+  'use strict';
+
+  // -------------------- CONSTANTS --------------------
+  const DB_KEY = 'dailyfit_db_v1';
+  const SESSION_KEY = 'dailyfit_session_v1';
+  const DELIVERY_FEE = 5;
+  const FREE_DELIVERY_MIN = 100;
+
+  const DEMO_USER = {
+    id: 'user-demo',
+    name: 'Alex Demo',
+    email: 'demo@dailyfit.com',
+    password: 'demo123',
+    isDemo: true,
+    createdAt: '2026-01-01T00:00:00.000Z'
+  };
+
+  const PRODUCTS = [
+    {
+      id: 'p1',
+      name: 'Casual Black Polo',
+      category: 'Tops',
+      price: 100,
+      image: 'images/product1.jpg',
+      badge: 'Popular',
+      rating: 4.6,
+      reviews: 128,
+      description: 'A clean, everyday polo with a comfortable fit and a sharp collar. Easy to dress up or down for campus, errands, or casual meetups.'
+    },
+    {
+      id: 'p2',
+      name: 'Waterproof Hoodie',
+      category: 'Outerwear',
+      price: 50,
+      image: 'images/product2.jpg',
+      badge: 'Value',
+      rating: 4.5,
+      reviews: 96,
+      description: 'Lightweight hoodie with water-resistant fabric for unpredictable weather. Soft inside, durable outside, and built for daily use.'
+    },
+    {
+      id: 'p3',
+      name: 'Blue Sweatshirt',
+      category: 'Tops',
+      price: 20,
+      image: 'images/product3.jpg',
+      badge: 'Budget pick',
+      rating: 4.4,
+      reviews: 74,
+      description: 'A relaxed blue sweatshirt that pairs with anything. Cozy, breathable, and perfect for easy everyday wear.'
+    },
+    {
+      id: 'p4',
+      name: 'Hooded Urban Jacket',
+      category: 'Outerwear',
+      price: 125,
+      image: 'images/product4.jpg',
+      badge: 'New',
+      rating: 4.8,
+      reviews: 52,
+      description: 'Urban-inspired hooded jacket with a structured silhouette. Keeps you warm while giving your outfit a modern edge.'
+    },
+    {
+      id: 'p5',
+      name: 'Cold Weather Jacket',
+      category: 'Outerwear',
+      price: 147,
+      image: 'images/product5.jpg',
+      badge: 'Premium',
+      rating: 4.9,
+      reviews: 41,
+      description: 'Built for chilly days with a warm, protective layer and a comfortable fit. A reliable outer layer when the temperature drops.'
+    },
+    {
+      id: 'p6',
+      name: 'Sporty Jacket',
+      category: 'Sport',
+      price: 80,
+      image: 'images/product6.jpg',
+      badge: 'Active',
+      rating: 4.7,
+      reviews: 63,
+      description: 'A sporty, flexible jacket made for movement. Great for warm-ups, travel, or adding an athletic touch to your look.'
+    },
+    {
+      id: 'p7',
+      name: 'Olive Utility Jacket',
+      category: 'Outerwear',
+      price: 95,
+      image: 'images/product7.jpg',
+      badge: 'Trending',
+      rating: 4.6,
+      reviews: 38,
+      description: 'Utility-inspired jacket with a versatile olive tone. Practical, stylish, and easy to layer over tees or hoodies.'
+    },
+    {
+      id: 'p8',
+      name: 'Bright Horizon Polo',
+      category: 'Tops',
+      price: 70,
+      image: 'images/product8.jpg',
+      badge: 'Fresh',
+      rating: 4.5,
+      reviews: 59,
+      description: 'A fresh polo with a standout color for sunny days. Lightweight, comfortable, and made to keep your look bright.'
+    }
+  ];
+
+  // -------------------- STATE --------------------
+  let db = loadDB();
+  let currentUser = null;
+  let activeCategory = 'all';
+  let searchQuery = '';
+  let searchCategory = 'all';
+  let selectedProduct = null;
+  let selectedQty = 1;
+  let pendingConfirmAction = null;
+  let toastTimer = null;
+
+  // -------------------- DOM HELPERS --------------------
+  const $ = (id) => document.getElementById(id);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  const dom = {
+    // auth
+    authScreen: $('auth-screen'),
+    stepEmail: $('auth-step-email'),
+    stepPassword: $('auth-step-password'),
+    stepRegister: $('auth-step-register'),
+    loginEmail: $('login-email'),
+    loginPassword: $('login-password'),
+    emailDisplay: $('email-display'),
+    emailError: $('email-error'),
+    passwordError: $('password-error'),
+    registerError: $('register-error'),
+    regName: $('reg-name'),
+    regEmail: $('reg-email'),
+    regPassword: $('reg-password'),
+    btnContinue: $('btn-continue'),
+    btnDemo: $('btn-demo'),
+    btnShowRegister: $('btn-show-register'),
+    btnBackEmail: $('btn-back-email'),
+    btnBackLogin: $('btn-back-login'),
+    btnSignIn: $('btn-signin'),
+    btnRegister: $('btn-register'),
+    toggleLoginPassword: $('toggle-login-password'),
+
+    // app / nav
+    app: $('app'),
+    views: $$('.view'),
+
+    // home
+    greetingName: $('greeting-name'),
+    avatarInitial: $('avatar-initial'),
+    btnOpenProfile: $('btn-open-profile'),
+    btnOpenCart: $('btn-open-cart'),
+    goSearch: $('go-search'),
+    btnShopNow: $('btn-shop-now'),
+    categoryList: $('category-list'),
+    productGrid: $('product-grid'),
+    productCount: $('product-count'),
+
+    // search
+    searchBack: $('search-back'),
+    searchInput: $('search-input'),
+    searchClear: $('search-clear'),
+    searchFilters: $('search-filters'),
+    searchGrid: $('search-grid'),
+    searchCount: $('search-count'),
+    searchEmpty: $('search-empty'),
+
+    // cart
+    cartItems: $('cart-items'),
+    cartEmpty: $('cart-empty'),
+    cartSummary: $('cart-summary'),
+    cartSubtotal: $('cart-subtotal'),
+    cartDelivery: $('cart-delivery'),
+    cartTotal: $('cart-total'),
+    btnCheckout: $('btn-checkout'),
+    btnClearCart: $('btn-clear-cart'),
+    btnStartShopping: $('btn-start-shopping'),
+    navCartBadge: $('nav-cart-badge'),
+
+    // orders
+    ordersList: $('orders-list'),
+    ordersEmpty: $('orders-empty'),
+    btnOrdersShop: $('btn-orders-shop'),
+
+    // profile
+    profileInitial: $('profile-initial'),
+    profileName: $('profile-name'),
+    profileEmail: $('profile-email'),
+    profileBadge: $('profile-badge'),
+    statOrders: $('stat-orders'),
+    statCart: $('stat-cart'),
+    statWishlist: $('stat-wishlist'),
+    menuOrders: $('menu-orders'),
+    menuWishlist: $('menu-wishlist'),
+    menuAddress: $('menu-address'),
+    btnLogout: $('btn-logout'),
+
+    // product sheet
+    productSheet: $('product-sheet'),
+    sheetBackdrop: $('sheet-backdrop'),
+    sheetClose: $('sheet-close'),
+    sheetImg: $('sheet-img'),
+    sheetWish: $('sheet-wish'),
+    sheetCategory: $('sheet-category'),
+    sheetTitle: $('sheet-title'),
+    sheetPrice: $('sheet-price'),
+    sheetRatingText: $('sheet-rating-text'),
+    sheetDesc: $('sheet-desc'),
+    sheetQty: $('sheet-qty'),
+    sheetQtyDec: $('sheet-qty-dec'),
+    sheetQtyInc: $('sheet-qty-inc'),
+    sheetBuyNow: $('sheet-buy-now'),
+    sheetAddCart: $('sheet-add-cart'),
+
+    // checkout
+    checkoutSheet: $('checkout-sheet'),
+    checkoutBackdrop: $('checkout-backdrop'),
+    checkoutClose: $('checkout-close'),
+    chkName: $('chk-name'),
+    chkPhone: $('chk-phone'),
+    chkAddress: $('chk-address'),
+    checkoutItems: $('checkout-items'),
+    checkoutSubtotal: $('checkout-subtotal'),
+    checkoutDelivery: $('checkout-delivery'),
+    checkoutTotal: $('checkout-total'),
+    checkoutError: $('checkout-error'),
+    btnPlaceOrder: $('btn-place-order'),
+
+    // success
+    successOverlay: $('success-overlay'),
+    successOrderId: $('success-order-id'),
+    successTotal: $('success-total'),
+    successPayment: $('success-payment'),
+    btnSuccessOrders: $('btn-success-orders'),
+    btnSuccessHome: $('btn-success-home'),
+
+    // wishlist
+    wishlistSheet: null,
+    wishlistBackdrop: null,
+    wishlistClose: null,
+    wishlistItems: $('wishlist-items'),
+    wishlistEmpty: $('wishlist-empty'),
+
+    // confirm / toast
+    confirmModal: $('confirm-modal'),
+    confirmTitle: $('confirm-title'),
+    confirmMsg: $('confirm-msg'),
+    confirmCancel: $('confirm-cancel'),
+    confirmOk: $('confirm-ok'),
+    toast: $('toast')
+  };
+
+  // -------------------- LOCAL DB --------------------
+  function defaultDB() {
+    return {
+      users: [clone(DEMO_USER)],
+      carts: {},
+      orders: {},
+      wishlists: {},
+      profiles: {
+        [DEMO_USER.id]: { name: DEMO_USER.name, phone: '0917 555 0100', address: '123 Demo Street, Manila' }
+      }
+    };
+  }
+
+  function loadDB() {
+    try {
+      const raw = localStorage.getItem(DB_KEY);
+      if (!raw) {
+        const fresh = defaultDB();
+        localStorage.setItem(DB_KEY, JSON.stringify(fresh));
+        return fresh;
+      }
+      const parsed = JSON.parse(raw);
+      return migrateDB(parsed);
+    } catch (e) {
+      const fresh = defaultDB();
+      localStorage.setItem(DB_KEY, JSON.stringify(fresh));
+      return fresh;
+    }
+  }
+
+  function migrateDB(data) {
+    const base = defaultDB();
+    const db = {
+      users: Array.isArray(data.users) ? data.users : base.users,
+      carts: data.carts && typeof data.carts === 'object' ? data.carts : {},
+      orders: data.orders && typeof data.orders === 'object' ? data.orders : {},
+      wishlists: data.wishlists && typeof data.wishlists === 'object' ? data.wishlists : {},
+      profiles: data.profiles && typeof data.profiles === 'object' ? data.profiles : {}
+    };
+    // Ensure demo user exists
+    if (!db.users.some(u => u.email.toLowerCase() === DEMO_USER.email)) {
+      db.users.unshift(clone(DEMO_USER));
+    }
+    if (!db.profiles[DEMO_USER.id]) {
+      db.profiles[DEMO_USER.id] = { name: DEMO_USER.name, phone: '0917 555 0100', address: '123 Demo Street, Manila' };
+    }
+    return db;
+  }
+
+  function saveDB() {
+    localStorage.setItem(DB_KEY, JSON.stringify(db));
+  }
+
+  function getSessionUserId() {
+    return localStorage.getItem(SESSION_KEY);
+  }
+  function setSessionUserId(id) {
+    localStorage.setItem(SESSION_KEY, id);
+  }
+  function clearSession() {
+    localStorage.removeItem(SESSION_KEY);
+  }
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function uid(prefix) {
+    return prefix + '-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+  }
+
+  function formatPrice(n) {
+    return '$' + Number(n).toFixed(2);
+  }
+
+  function formatDate(iso) {
+    try {
+      const d = new Date(iso);
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    } catch (e) {
+      return iso;
+    }
+  }
+
+  function escapeHTML(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getInitial(name) {
+    if (!name) return 'U';
+    return name.trim().charAt(0).toUpperCase();
+  }
+
+  function getProduct(id) {
+    return PRODUCTS.find(p => p.id === id);
+  }
+
+  // -------------------- USER DATA ACCESS --------------------
+  function getUserCart(userId) {
+    if (!db.carts[userId]) db.carts[userId] = [];
+    return db.carts[userId];
+  }
+  function getUserOrders(userId) {
+    if (!db.orders[userId]) db.orders[userId] = [];
+    return db.orders[userId];
+  }
+  function getUserWishlist(userId) {
+    if (!db.wishlists[userId]) db.wishlists[userId] = [];
+    return db.wishlists[userId];
+  }
+  function getUserProfile(userId) {
+    if (!db.profiles[userId]) {
+      const u = db.users.find(x => x.id === userId);
+      db.profiles[userId] = { name: u ? u.name : '', phone: '', address: '' };
+    }
+    return db.profiles[userId];
+  }
+
+  function cartItemCount(userId) {
+    return getUserCart(userId).reduce((sum, item) => sum + item.qty, 0);
+  }
+
+  function cartSubtotal(userId) {
+    return getUserCart(userId).reduce((sum, item) => {
+      const p = getProduct(item.productId);
+      return sum + (p ? p.price * item.qty : 0);
+    }, 0);
+  }
+
+  function deliveryFor(subtotal) {
+    if (subtotal <= 0) return 0;
+    return subtotal >= FREE_DELIVERY_MIN ? 0 : DELIVERY_FEE;
+  }
+  // -------------------- AUTH --------------------
+  function showAuthStep(step) {
+    dom.stepEmail.classList.toggle('hidden', step !== 'email');
+    dom.stepPassword.classList.toggle('hidden', step !== 'password');
+    dom.stepRegister.classList.toggle('hidden', step !== 'register');
+    clearAuthErrors();
+  }
+
+  function clearAuthErrors() {
+    dom.emailError.textContent = '';
+    dom.passwordError.textContent = '';
+    dom.registerError.textContent = '';
+  }
+
+  function isValidEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+
+  function findUserByEmail(email) {
+    const e = email.trim().toLowerCase();
+    return db.users.find(u => u.email.toLowerCase() === e) || null;
+  }
+
+  function handleEmailContinue() {
+    const email = dom.loginEmail.value.trim();
+    dom.emailError.textContent = '';
+    if (!email) {
+      dom.emailError.textContent = 'Please enter your email address.';
+      dom.loginEmail.focus();
+      return;
+    }
+    if (!isValidEmail(email)) {
+      dom.emailError.textContent = 'Please enter a valid email address.';
+      dom.loginEmail.focus();
+      return;
+    }
+    // Move to password step regardless of whether account exists yet;
+    // we reveal existence only at sign-in to keep flow simple but clear.
+    dom.emailDisplay.textContent = email;
+    dom.loginPassword.value = '';
+    dom.passwordError.textContent = '';
+    showAuthStep('password');
+    setTimeout(() => dom.loginPassword.focus(), 50);
+  }
+
+  function handleSignIn() {
+    const email = dom.loginEmail.value.trim().toLowerCase();
+    const password = dom.loginPassword.value;
+    dom.passwordError.textContent = '';
+
+    if (!password) {
+      dom.passwordError.textContent = 'Please enter your password.';
+      dom.loginPassword.focus();
+      return;
+    }
+
+    const user = findUserByEmail(email);
+    if (!user) {
+      dom.passwordError.textContent = 'No account found for this email. You can create one or use the demo account.';
+      return;
+    }
+    if (user.password !== password) {
+      dom.passwordError.textContent = 'Incorrect password. Try again or use the demo account.';
+      return;
+    }
+
+    loginAs(user.id);
+  }
+
+  function handleRegister() {
+    const name = dom.regName.value.trim();
+    const email = dom.regEmail.value.trim().toLowerCase();
+    const password = dom.regPassword.value;
+    dom.registerError.textContent = '';
+
+    if (!name) { dom.registerError.textContent = 'Please enter your name.'; dom.regName.focus(); return; }
+    if (!email || !isValidEmail(email)) { dom.registerError.textContent = 'Please enter a valid email address.'; dom.regEmail.focus(); return; }
+    if (!password || password.length < 6) { dom.registerError.textContent = 'Password must be at least 6 characters.'; dom.regPassword.focus(); return; }
+    if (findUserByEmail(email)) { dom.registerError.textContent = 'An account with this email already exists. Please sign in.'; return; }
+
+    const user = {
+      id: uid('user'),
+      name,
+      email,
+      password,
+      isDemo: false,
+      createdAt: new Date().toISOString()
+    };
+    db.users.push(user);
+    db.profiles[user.id] = { name, phone: '', address: '' };
+    db.carts[user.id] = [];
+    db.orders[user.id] = [];
+    db.wishlists[user.id] = [];
+    saveDB();
+
+    showToast('Account created. Welcome to DailyFit!');
+    loginAs(user.id);
+  }
+
+  function handleDemoLogin() {
+    // Ensure demo user exists and reset demo cart/orders optionally? No, keep persistent.
+    const demo = findUserByEmail(DEMO_USER.email);
+    if (!demo) {
+      db.users.unshift(clone(DEMO_USER));
+      saveDB();
+    }
+    dom.loginEmail.value = DEMO_USER.email;
+    dom.loginPassword.value = DEMO_USER.password;
+    loginAs((demo || DEMO_USER).id);
+    showToast('Signed in with demo account.');
+  }
+
+  function loginAs(userId) {
+    const user = db.users.find(u => u.id === userId);
+    if (!user) return;
+    currentUser = user;
+    setSessionUserId(user.id);
+    // ensure data buckets exist
+    getUserCart(user.id);
+    getUserOrders(user.id);
+    getUserWishlist(user.id);
+    getUserProfile(user.id);
+    saveDB();
+
+    dom.authScreen.classList.add('hidden');
+    dom.app.classList.remove('hidden');
+    resetAppUI();
+    renderAll();
+    showView('home');
+  }
+
+  function logout() {
+    confirmAction('Sign out', 'You will be signed out of this device.', () => {
+      currentUser = null;
+      clearSession();
+      dom.app.classList.add('hidden');
+      dom.authScreen.classList.remove('hidden');
+      dom.loginPassword.value = '';
+      dom.passwordError.textContent = '';
+      showAuthStep('email');
+      closeAllSheets();
+      showToast('Signed out.');
+    }, 'Sign out');
+  }
+
+  function restoreSession() {
+    const sessionId = getSessionUserId();
+    if (!sessionId) return false;
+    const user = db.users.find(u => u.id === sessionId);
+    if (!user) {
+      clearSession();
+      return false;
+    }
+    currentUser = user;
+    dom.authScreen.classList.add('hidden');
+    dom.app.classList.remove('hidden');
+    resetAppUI();
+    renderAll();
+    showView('home');
+    return true;
+  }
+
+  function resetAppUI() {
+    activeCategory = 'all';
+    searchQuery = '';
+    searchCategory = 'all';
+    dom.searchInput.value = '';
+    dom.searchClear.classList.add('hidden');
+    syncCategoryChips();
+    syncFilterPills();
+  }
+  // -------------------- NAV / VIEWS --------------------
+  function showView(viewName, opts = {}) {
+    const views = ['home', 'search', 'cart', 'orders', 'profile', 'wishlist'];
+    views.forEach(v => {
+      const el = $('view-' + v);
+      if (el) el.classList.toggle('hidden', v !== viewName);
+    });
+
+    // Render on demand
+    if (viewName === 'home') renderHome();
+    if (viewName === 'search') renderSearch();
+    if (viewName === 'cart') renderCart();
+    if (viewName === 'orders') renderOrders();
+    if (viewName === 'profile') renderProfile();
+    if (viewName === 'wishlist') renderWishlist();
+
+    if (opts.focusSearch) {
+      setTimeout(() => dom.searchInput.focus(), 100);
+    }
+
+    // scroll to top of app content
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function goToSearch(prefillCategory) {
+    if (prefillCategory) {
+      searchCategory = prefillCategory;
+      syncFilterPills();
+    }
+    showView('search', { focusSearch: true });
+  }
+
+  // -------------------- RENDERING --------------------
+  function renderAll() {
+    renderHeader();
+    renderHome();
+    renderCartBadge();
+  }
+
+  function renderHeader() {
+    if (!currentUser) return;
+    const name = (getUserProfile(currentUser.id).name || currentUser.name || 'there').trim();
+    const firstName = name.split(/\s+/)[0] || 'there';
+    dom.greetingName.textContent = firstName;
+    if (dom.avatarInitial) dom.avatarInitial.textContent = getInitial(name);
+  }
+
+  function renderHome() {
+    const filtered = activeCategory === 'all'
+      ? PRODUCTS
+      : PRODUCTS.filter(p => p.category === activeCategory);
+    dom.productGrid.innerHTML = filtered.map(productCardHTML).join('');
+    dom.productCount.textContent = filtered.length + (filtered.length === 1 ? ' product' : ' products');
+    bindProductCardEvents(dom.productGrid);
+  }
+
+  function renderSearch() {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = PRODUCTS.filter(p => {
+      const matchesCategory = searchCategory === 'all' || p.category === searchCategory;
+      const hay = (p.name + ' ' + p.category + ' ' + p.description).toLowerCase();
+      const matchesQuery = !q || hay.includes(q);
+      return matchesCategory && matchesQuery;
+    });
+
+    dom.searchGrid.innerHTML = filtered.map(productCardHTML).join('');
+    bindProductCardEvents(dom.searchGrid);
+
+    const labelParts = [];
+    if (searchCategory !== 'all') labelParts.push(searchCategory);
+    if (q) labelParts.push('"' + searchQuery.trim() + '"');
+    dom.searchCount.textContent = filtered.length === 0
+      ? 'No results'
+      : `Showing ${filtered.length} ${filtered.length === 1 ? 'product' : 'products'}${labelParts.length ? ' for ' + labelParts.join(' ï¿½ ') : ''}`;
+
+    dom.searchEmpty.classList.toggle('hidden', filtered.length !== 0);
+    dom.searchGrid.classList.toggle('hidden', filtered.length === 0);
+  }
+
+  function productCardHTML(p) {
+    const wished = currentUser && getUserWishlist(currentUser.id).includes(p.id);
+    return `
+      <article class="product-card" data-product-id="${p.id}" tabindex="0" role="button" aria-label="Open ${escapeHTML(p.name)} details">
+        <div class="product-media">
+          <img src="${escapeHTML(p.image)}" alt="${escapeHTML(p.name)}" loading="lazy">
+          ${p.badge ? `<span class="product-badge">${escapeHTML(p.badge)}</span>` : ''}
+          <button class="wish-btn ${wished ? 'active' : ''}" data-wish-id="${p.id}" aria-label="${wished ? 'Remove from wishlist' : 'Add to wishlist'}">
+            <i class="${wished ? 'ri-heart-fill' : 'ri-heart-line'}"></i>
+          </button>
+        </div>
+        <div class="product-body">
+          <p class="product-category">${escapeHTML(p.category)}</p>
+          <h3 class="product-name">${escapeHTML(p.name)}</h3>
+          <div class="product-bottom">
+            <span class="product-price">${formatPrice(p.price)}</span>
+            <button class="card-add-btn" data-add-id="${p.id}" aria-label="Add ${escapeHTML(p.name)} to cart">
+              <i class="ri-shopping-bag-line"></i>
+            </button>
+          </div>
+          <button class="card-buy-btn" data-buy-id="${p.id}" aria-label="Buy ${escapeHTML(p.name)} now">Buy Now</button>
+        </div>
+      </article>
+    `;
+  }
+
+  function bindProductCardEvents(root) {
+    // card click -> details
+    $$('.product-card', root).forEach(card => {
+      const open = () => openProductSheet(card.dataset.productId);
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('[data-wish-id]') || e.target.closest('[data-add-id]') || e.target.closest('[data-buy-id]')) return;
+        open();
+      });
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          if (e.target.closest('[data-wish-id]') || e.target.closest('[data-add-id]') || e.target.closest('[data-buy-id]')) return;
+          e.preventDefault();
+          open();
+        }
+      });
+    });
+
+    // wishlist buttons
+    $$('[data-wish-id]', root).forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleWishlist(btn.dataset.wishId);
+      });
+    });
+
+    // quick add buttons
+    $$('[data-add-id]', root).forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        addToCart(btn.dataset.addId, 1);
+      });
+    });
+
+    // buy now buttons
+    $$('[data-buy-id]', root).forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        buyNow(btn.dataset.buyId);
+      });
+    });
+  }
+
+  function renderCart() {
+    if (!currentUser) return;
+    const cart = getUserCart(currentUser.id);
+    if (cart.length === 0) {
+      dom.cartItems.innerHTML = '';
+      dom.cartEmpty.classList.remove('hidden');
+      dom.cartSummary.classList.add('hidden');
+      return;
+    }
+
+    dom.cartEmpty.classList.add('hidden');
+    dom.cartSummary.classList.remove('hidden');
+
+    dom.cartItems.innerHTML = cart.map(item => {
+      const p = getProduct(item.productId);
+      if (!p) return '';
+      return `
+        <div class="cart-item" data-cart-id="${p.id}">
+          <img src="${escapeHTML(p.image)}" alt="${escapeHTML(p.name)}" class="cart-item-img">
+          <div class="cart-item-body">
+            <div class="cart-item-top">
+              <div style="min-width:0;">
+                <h3 class="cart-item-name">${escapeHTML(p.name)}</h3>
+                <p class="cart-item-meta">${escapeHTML(p.category)}</p>
+              </div>
+              <button class="cart-remove" data-remove-id="${p.id}" aria-label="Remove ${escapeHTML(p.name)}">
+                <i class="ri-delete-bin-line"></i>
+              </button>
+            </div>
+            <div class="cart-item-bottom">
+              <span class="cart-item-price">${formatPrice(p.price)}</span>
+              <div class="qty-control">
+                <button class="qty-btn" data-cart-dec="${p.id}" aria-label="Decrease quantity"><i class="ri-subtract-line"></i></button>
+                <span class="qty-value">${item.qty}</span>
+                <button class="qty-btn" data-cart-inc="${p.id}" aria-label="Increase quantity"><i class="ri-add-line"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // bind cart controls
+    $$('[data-remove-id]', dom.cartItems).forEach(btn => {
+      btn.addEventListener('click', () => removeFromCart(btn.dataset.removeId));
+    });
+    $$('[data-cart-dec]', dom.cartItems).forEach(btn => {
+      btn.addEventListener('click', () => updateCartQty(btn.dataset.cartDec, -1));
+    });
+    $$('[data-cart-inc]', dom.cartItems).forEach(btn => {
+      btn.addEventListener('click', () => updateCartQty(btn.dataset.cartInc, 1));
+    });
+
+    const subtotal = cartSubtotal(currentUser.id);
+    const delivery = deliveryFor(subtotal);
+    dom.cartSubtotal.textContent = formatPrice(subtotal);
+    dom.cartDelivery.textContent = delivery === 0 ? 'Free' : formatPrice(delivery);
+    dom.cartTotal.textContent = formatPrice(subtotal + delivery);
+  }
+
+  function renderCartBadge() {
+    if (!currentUser) {
+      dom.navCartBadge.textContent = '0';
+      dom.navCartBadge.classList.remove('show');
+      return;
+    }
+    const count = cartItemCount(currentUser.id);
+    dom.navCartBadge.textContent = String(count);
+    dom.navCartBadge.classList.toggle('show', count > 0);
+  }
+
+  function renderOrders() {
+    if (!currentUser) return;
+    const orders = getUserOrders(currentUser.id).slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    if (orders.length === 0) {
+      dom.ordersList.innerHTML = '';
+      dom.ordersEmpty.classList.remove('hidden');
+      return;
+    }
+    dom.ordersEmpty.classList.add('hidden');
+    dom.ordersList.innerHTML = orders.map(order => {
+      const thumbItems = order.items.slice(0, 4);
+      const more = order.items.length - thumbItems.length;
+      const thumbs = thumbItems.map(it => {
+        const p = getProduct(it.productId);
+        const src = p ? p.image : (it.image || '');
+        const name = escapeHTML(it.name || 'Product');
+        const pid = escapeHTML(it.productId || '');
+        return `<button type="button" class="order-thumb-btn" data-order-product-id="${pid}" aria-label="View ${escapeHTML(it.name || 'product')}"><img class="order-thumb" src="${escapeHTML(src)}" alt="${name}"></button>`;
+      }).join('') + (more > 0 ? `<div class="order-thumb-more">+${more}</div>` : '');
+
+      const itemLines = order.items.map(it => {
+        const qty = Number(it.qty) || 0;
+        const name = escapeHTML(it.name || 'Product');
+        return `<li class="order-item-line"><span class="order-item-qty">${qty}x</span><span class="order-item-name">${name}</span></li>`;
+      }).join('');
+
+      return `
+        <article class="order-card">
+          <div class="order-top">
+            <div>
+              <p class="order-id">${escapeHTML(order.id)}</p>
+              <p class="order-date">${escapeHTML(formatDate(order.createdAt))}</p>
+            </div>
+            <span class="order-status">${escapeHTML(order.status || 'Placed')}</span>
+          </div>
+          <div class="order-main">
+            <div class="order-thumbs">${thumbs}</div>
+            <div class="order-items-detail">
+              <p class="order-meta-label">Items</p>
+              <ul class="order-item-list">${itemLines}</ul>
+            </div>
+          </div>
+          <div class="order-meta">
+            <div>
+              <p class="order-meta-label">Payment</p>
+              <p class="order-meta-value">${escapeHTML(order.paymentMethod || 'N/A')}</p>
+            </div>
+            <div>
+              <p class="order-meta-label" style="text-align:right;">Total</p>
+              <p class="order-total">${formatPrice(order.total)}</p>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    $$('[data-order-product-id]', dom.ordersList).forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const pid = el.getAttribute('data-order-product-id');
+        if (pid) openProductSheet(pid);
+      });
+    });
+  }
+  function renderProfile() {
+    if (!currentUser) return;
+    const profile = getUserProfile(currentUser.id);
+    const name = profile.name || currentUser.name;
+    dom.profileInitial.textContent = getInitial(name);
+    dom.profileName.textContent = name;
+    dom.profileEmail.textContent = currentUser.email;
+    dom.profileBadge.textContent = currentUser.isDemo ? 'Demo account' : 'Local account';
+    dom.statOrders.textContent = String(getUserOrders(currentUser.id).length);
+    dom.statCart.textContent = String(cartItemCount(currentUser.id));
+    dom.statWishlist.textContent = String(getUserWishlist(currentUser.id).length);
+  }
+
+  function syncCategoryChips() {
+    $$('.cat-chip', dom.categoryList).forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.category === activeCategory);
+    });
+  }
+
+  function syncFilterPills() {
+    $$('.filter-pill', dom.searchFilters).forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.filter === searchCategory);
+    });
+  }
+  // -------------------- CATALOG / PRODUCT SHEET --------------------
+  function openProductSheet(productId) {
+    const p = getProduct(productId);
+    if (!p) return;
+    selectedProduct = p;
+    selectedQty = 1;
+    dom.sheetImg.src = p.image;
+    dom.sheetImg.alt = p.name;
+    dom.sheetCategory.textContent = p.category;
+    dom.sheetTitle.textContent = p.name;
+    dom.sheetPrice.textContent = formatPrice(p.price);
+    dom.sheetRatingText.textContent = `${p.rating.toFixed(1)} (${p.reviews} reviews)`;
+    dom.sheetDesc.textContent = p.description;
+    dom.sheetQty.textContent = '1';
+    syncSheetWish();
+    openSheet(dom.productSheet);
+  }
+
+  function closeProductSheet() {
+    closeSheet(dom.productSheet);
+    selectedProduct = null;
+    selectedQty = 1;
+  }
+
+  function syncSheetWish() {
+    if (!currentUser || !selectedProduct) return;
+    const wished = getUserWishlist(currentUser.id).includes(selectedProduct.id);
+    dom.sheetWish.classList.toggle('active', wished);
+    dom.sheetWish.innerHTML = `<i class="${wished ? 'ri-heart-fill' : 'ri-heart-line'}"></i>`;
+    dom.sheetWish.setAttribute('aria-label', wished ? 'Remove from wishlist' : 'Add to wishlist');
+  }
+
+  function setSheetQty(next) {
+    selectedQty = Math.max(1, Math.min(99, next));
+    dom.sheetQty.textContent = String(selectedQty);
+  }
+
+  function buyNow(productId, qty = 1) {
+    if (!currentUser) return;
+    const p = getProduct(productId);
+    if (!p) return;
+    const cart = getUserCart(currentUser.id);
+    const existing = cart.find(i => i.productId === productId);
+    if (existing) {
+      existing.qty += qty;
+    } else {
+      cart.push({ productId, qty, addedAt: new Date().toISOString() });
+    }
+    saveDB();
+    renderCartBadge();
+    renderCart();
+    renderProfile();
+    showView('cart');
+    openCheckout();
+  }
+
+  // -------------------- CART ACTIONS --------------------
+  function addToCart(productId, qty) {
+    if (!currentUser) return;
+    const p = getProduct(productId);
+    if (!p) return;
+    const cart = getUserCart(currentUser.id);
+    const existing = cart.find(i => i.productId === productId);
+    if (existing) {
+      existing.qty += qty;
+      showToast(`Updated ${p.name} quantity in cart.`);
+    } else {
+      cart.push({ productId, qty, addedAt: new Date().toISOString() });
+      showToast(`${p.name} added to cart.`);
+    }
+    saveDB();
+    renderCartBadge();
+    // refresh current view if needed
+    refreshActiveView();
+  }
+
+  function removeFromCart(productId) {
+    if (!currentUser) return;
+    const cart = getUserCart(currentUser.id);
+    const idx = cart.findIndex(i => i.productId === productId);
+    if (idx === -1) return;
+    const p = getProduct(productId);
+    cart.splice(idx, 1);
+    saveDB();
+    renderCart();
+    renderCartBadge();
+    renderProfile();
+    showToast(`${p ? p.name : 'Item'} removed from cart.`);
+  }
+
+  function updateCartQty(productId, delta) {
+    if (!currentUser) return;
+    const cart = getUserCart(currentUser.id);
+    const item = cart.find(i => i.productId === productId);
+    if (!item) return;
+    item.qty += delta;
+    if (item.qty <= 0) {
+      removeFromCart(productId);
+      return;
+    }
+    saveDB();
+    renderCart();
+    renderCartBadge();
+    renderProfile();
+  }
+
+  function clearCart() {
+    if (!currentUser) return;
+    const cart = getUserCart(currentUser.id);
+    if (cart.length === 0) {
+      showToast('Your cart is already empty.');
+      return;
+    }
+    confirmAction('Clear cart', 'Remove all items from your cart?', () => {
+      db.carts[currentUser.id] = [];
+      saveDB();
+      renderCart();
+      renderCartBadge();
+      renderProfile();
+      showToast('Cart cleared.');
+    }, 'Clear cart');
+  }
+
+  // -------------------- WISHLIST --------------------
+  function toggleWishlist(productId) {
+    if (!currentUser) return;
+    const list = getUserWishlist(currentUser.id);
+    const idx = list.indexOf(productId);
+    const p = getProduct(productId);
+    if (idx === -1) {
+      list.push(productId);
+      showToast(`${p ? p.name : 'Item'} saved to wishlist.`);
+    } else {
+      list.splice(idx, 1);
+      showToast(`${p ? p.name : 'Item'} removed from wishlist.`);
+    }
+    saveDB();
+    // Update any visible heart buttons
+    syncWishlistButtons(productId);
+    syncSheetWish();
+    renderProfile();
+    const wishView = document.getElementById('view-wishlist');
+    if (wishView && !wishView.classList.contains('hidden')) renderWishlist();
+  }
+
+  function syncWishlistButtons(productId) {
+    const wished = currentUser && getUserWishlist(currentUser.id).includes(productId);
+    $$(`[data-wish-id="${CSS.escape(productId)}"]`).forEach(btn => {
+      btn.classList.toggle('active', wished);
+      btn.innerHTML = `<i class="${wished ? 'ri-heart-fill' : 'ri-heart-line'}"></i>`;
+      btn.setAttribute('aria-label', wished ? 'Remove from wishlist' : 'Add to wishlist');
+    });
+  }
+
+  function openWishlist() {
+    renderWishlist();
+    showView('wishlist');
+  }
+
+  function renderWishlist() {
+    if (!currentUser) return;
+    const ids = getUserWishlist(currentUser.id);
+    if (ids.length === 0) {
+      dom.wishlistItems.innerHTML = '';
+      dom.wishlistEmpty.classList.remove('hidden');
+      return;
+    }
+    dom.wishlistEmpty.classList.add('hidden');
+    dom.wishlistItems.innerHTML = ids.map(id => {
+      const p = getProduct(id);
+      if (!p) return '';
+      return `
+        <div class="wish-item" data-wish-open="${p.id}" role="button" tabindex="0" aria-label="Open ${escapeHTML(p.name)}">
+          <img src="${escapeHTML(p.image)}" alt="${escapeHTML(p.name)}" class="wish-item-img">
+          <div class="wish-item-body">
+            <p class="wish-item-name">${escapeHTML(p.name)}</p>
+            <p class="wish-item-price">${formatPrice(p.price)}</p>
+          </div>
+          <div class="wish-item-actions">
+            <button class="wish-action-btn" data-wish-add="${p.id}" aria-label="Add to cart"><i class="ri-shopping-cart-2-line"></i></button>
+            <button class="wish-action-btn remove" data-wish-remove="${p.id}" aria-label="Remove from wishlist"><i class="ri-close-line"></i></button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    $$('[data-wish-open]', dom.wishlistItems).forEach(item => {
+      const open = () => openProductSheet(item.dataset.wishOpen);
+      item.addEventListener('click', (e) => {
+        if (e.target.closest('[data-wish-add]') || e.target.closest('[data-wish-remove]')) return;
+        open();
+      });
+      item.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          if (e.target.closest('[data-wish-add]') || e.target.closest('[data-wish-remove]')) return;
+          e.preventDefault();
+          open();
+        }
+      });
+    });
+
+    $$('[data-wish-add]', dom.wishlistItems).forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        addToCart(btn.dataset.wishAdd, 1);
+      });
+    });
+    $$('[data-wish-remove]', dom.wishlistItems).forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleWishlist(btn.dataset.wishRemove);
+      });
+    });
+  }
+
+  // -------------------- CHECKOUT / ORDERS --------------------
+  function openCheckout() {
+    if (!currentUser) return;
+    const cart = getUserCart(currentUser.id);
+    if (cart.length === 0) {
+      showToast('Your cart is empty.');
+      return;
+    }
+    const profile = getUserProfile(currentUser.id);
+    dom.chkName.value = profile.name || currentUser.name || '';
+    dom.chkPhone.value = profile.phone || '';
+    dom.chkAddress.value = profile.address || '';
+    dom.checkoutError.textContent = '';
+    renderCheckoutSummary();
+    openSheet(dom.checkoutSheet);
+  }
+
+  function closeCheckout() {
+    closeSheet(dom.checkoutSheet);
+  }
+
+  function renderCheckoutSummary() {
+    if (!currentUser) return;
+    const cart = getUserCart(currentUser.id);
+    dom.checkoutItems.innerHTML = cart.map(item => {
+      const p = getProduct(item.productId);
+      if (!p) return '';
+      return `
+        <div class="checkout-item">
+          <div class="checkout-item-left">
+            <span class="checkout-item-qty">x${item.qty}</span>
+            <span class="checkout-item-name">${escapeHTML(p.name)}</span>
+          </div>
+          <span class="checkout-item-price">${formatPrice(p.price * item.qty)}</span>
+        </div>
+      `;
+    }).join('');
+
+    const subtotal = cartSubtotal(currentUser.id);
+    const delivery = deliveryFor(subtotal);
+    dom.checkoutSubtotal.textContent = formatPrice(subtotal);
+    dom.checkoutDelivery.textContent = delivery === 0 ? 'Free' : formatPrice(delivery);
+    dom.checkoutTotal.textContent = formatPrice(subtotal + delivery);
+  }
+
+  function getSelectedPayment() {
+    const checked = document.querySelector('input[name="payment"]:checked');
+    return checked ? checked.value : 'Cash on Delivery';
+  }
+
+  function placeOrder() {
+    if (!currentUser) return;
+    const cart = getUserCart(currentUser.id);
+    if (cart.length === 0) {
+      dom.checkoutError.textContent = 'Your cart is empty.';
+      return;
+    }
+    const name = dom.chkName.value.trim();
+    const phone = dom.chkPhone.value.trim();
+    const address = dom.chkAddress.value.trim();
+
+    if (!name) { dom.checkoutError.textContent = 'Please enter the recipient name.'; dom.chkName.focus(); return; }
+    if (!phone) { dom.checkoutError.textContent = 'Please enter a phone number.'; dom.chkPhone.focus(); return; }
+    if (!address) { dom.checkoutError.textContent = 'Please enter a delivery address.'; dom.chkAddress.focus(); return; }
+
+    // Save profile delivery details for convenience
+    const profile = getUserProfile(currentUser.id);
+    profile.name = name;
+    profile.phone = phone;
+    profile.address = address;
+
+    const subtotal = cartSubtotal(currentUser.id);
+    const delivery = deliveryFor(subtotal);
+    const total = subtotal + delivery;
+    const paymentMethod = getSelectedPayment();
+
+    const order = {
+      id: 'DF-' + Date.now().toString().slice(-6) + Math.random().toString(36).slice(2,5).toUpperCase(),
+      createdAt: new Date().toISOString(),
+      status: 'Placed',
+      items: cart.map(item => {
+        const p = getProduct(item.productId);
+        return {
+          productId: item.productId,
+          name: p ? p.name : 'Product',
+          price: p ? p.price : 0,
+          qty: item.qty,
+          image: p ? p.image : ''
+        };
+      }),
+      subtotal,
+      delivery,
+      total,
+      paymentMethod,
+      deliveryDetails: { name, phone, address }
+    };
+
+    getUserOrders(currentUser.id).push(order);
+    db.carts[currentUser.id] = [];
+    saveDB();
+
+    closeCheckout();
+    renderCart();
+    renderCartBadge();
+    renderOrders();
+    renderProfile();
+    renderHeader();
+    showSuccess(order);
+  }
+
+  function showSuccess(order) {
+    dom.successOrderId.textContent = order.id;
+    dom.successTotal.textContent = formatPrice(order.total);
+    dom.successPayment.textContent = order.paymentMethod;
+    dom.successOverlay.classList.remove('hidden');
+  }
+
+  function hideSuccess() {
+    dom.successOverlay.classList.add('hidden');
+  }
+  // -------------------- SHEETS / MODALS / TOAST --------------------
+  function openSheet(el) {
+    el.classList.remove('hidden');
+    el.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSheet(el) {
+    el.classList.add('hidden');
+    el.setAttribute('aria-hidden', 'true');
+    // only restore scroll if no other overlays are open
+    if (dom.productSheet.classList.contains('hidden') &&
+        dom.checkoutSheet.classList.contains('hidden') &&
+        (!dom.wishlistSheet || dom.wishlistSheet.classList.contains('hidden')) &&
+        dom.confirmModal.classList.contains('hidden') &&
+        dom.successOverlay.classList.contains('hidden')) {
+      document.body.style.overflow = '';
+    }
+  }
+  function closeAllSheets() {
+    [dom.productSheet, dom.checkoutSheet].forEach(el => { if (el && !el.classList.contains('hidden')) closeSheet(el); });
+    dom.confirmModal.classList.add('hidden');
+    dom.successOverlay.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  function confirmAction(title, message, onOk, okLabel = 'Confirm') {
+    dom.confirmTitle.textContent = title;
+    dom.confirmMsg.textContent = message;
+    dom.confirmOk.textContent = okLabel;
+    pendingConfirmAction = onOk;
+    dom.confirmModal.classList.remove('hidden');
+  }
+  function closeConfirm() {
+    dom.confirmModal.classList.add('hidden');
+    pendingConfirmAction = null;
+    if (dom.productSheet.classList.contains('hidden') &&
+        dom.checkoutSheet.classList.contains('hidden') &&
+        (!dom.wishlistSheet || dom.wishlistSheet.classList.contains('hidden')) &&
+        dom.successOverlay.classList.contains('hidden')) {
+      document.body.style.overflow = '';
+    }
+  }
+
+  function showToast(message) {
+    dom.toast.textContent = message;
+    dom.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => dom.toast.classList.remove('show'), 2400);
+  }
+
+  function refreshActiveView() {
+    const visible = ['home', 'search', 'cart', 'orders', 'profile', 'wishlist'].find(v => {
+      const el = $('view-' + v);
+      return el && !el.classList.contains('hidden');
+    }) || 'home';
+    if (visible === 'home') renderHome();
+    if (visible === 'search') renderSearch();
+    if (visible === 'cart') renderCart();
+    if (visible === 'orders') renderOrders();
+    if (visible === 'profile') renderProfile();
+    if (visible === 'wishlist') renderWishlist();
+  }
+
+  // -------------------- EVENTS --------------------
+  function bindEvents() {
+    // Auth
+    dom.btnContinue.addEventListener('click', handleEmailContinue);
+    dom.loginEmail.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleEmailContinue(); });
+    dom.loginEmail.addEventListener('input', () => { dom.emailError.textContent = ''; });
+
+    dom.btnBackEmail.addEventListener('click', () => {
+      showAuthStep('email');
+      dom.loginPassword.value = '';
+      setTimeout(() => dom.loginEmail.focus(), 50);
+    });
+
+    dom.btnSignIn.addEventListener('click', handleSignIn);
+    dom.loginPassword.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSignIn(); });
+    dom.loginPassword.addEventListener('input', () => { dom.passwordError.textContent = ''; });
+
+    dom.toggleLoginPassword.addEventListener('click', () => {
+      const isHidden = dom.loginPassword.type === 'password';
+      dom.loginPassword.type = isHidden ? 'text' : 'password';
+      dom.toggleLoginPassword.innerHTML = isHidden ? '<i class="ri-eye-off-line"></i>' : '<i class="ri-eye-line"></i>';
+    });
+
+    dom.btnDemo.addEventListener('click', handleDemoLogin);
+
+    dom.btnShowRegister.addEventListener('click', () => {
+      dom.regName.value = '';
+      dom.regEmail.value = dom.loginEmail.value.trim();
+      dom.regPassword.value = '';
+      showAuthStep('register');
+      setTimeout(() => dom.regName.focus(), 50);
+    });
+
+    dom.btnBackLogin.addEventListener('click', () => showAuthStep('email'));
+    dom.btnRegister.addEventListener('click', handleRegister);
+    dom.regPassword.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleRegister(); });
+    [dom.regName, dom.regEmail, dom.regPassword].forEach(inp => inp.addEventListener('input', () => { dom.registerError.textContent = ''; }));
+
+    // Home
+    if (dom.btnOpenProfile) dom.btnOpenProfile.addEventListener('click', () => showView('profile'));
+    dom.btnOpenCart.addEventListener('click', () => showView('cart'));
+    dom.goSearch.addEventListener('click', () => goToSearch());
+    dom.btnShopNow.addEventListener('click', () => {
+      document.querySelector('.section-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+
+    dom.categoryList.addEventListener('click', (e) => {
+      const chip = e.target.closest('.cat-chip');
+      if (!chip) return;
+      activeCategory = chip.dataset.category;
+      syncCategoryChips();
+      renderHome();
+    });
+
+    // Search
+    dom.searchBack.addEventListener('click', () => showView('home'));
+    const cartHome = $('cart-home');
+    const ordersHome = $('orders-home');
+    const profileHome = $('profile-home');
+    const wishlistHome = $('wishlist-home');
+    if (cartHome) cartHome.addEventListener('click', () => showView('home'));
+    if (ordersHome) ordersHome.addEventListener('click', () => showView('home'));
+    if (profileHome) profileHome.addEventListener('click', () => showView('home'));
+    if (wishlistHome) wishlistHome.addEventListener('click', () => showView('home'));
+    dom.searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      dom.searchClear.classList.toggle('hidden', !searchQuery);
+      renderSearch();
+    });
+
+    dom.searchClear.addEventListener('click', () => {
+      searchQuery = '';
+      dom.searchInput.value = '';
+      dom.searchClear.classList.add('hidden');
+      renderSearch();
+      dom.searchInput.focus();
+    });
+
+    dom.searchFilters.addEventListener('click', (e) => {
+      const pill = e.target.closest('.filter-pill');
+      if (!pill) return;
+      searchCategory = pill.dataset.filter;
+      syncFilterPills();
+      renderSearch();
+    });
+
+    // Cart
+    dom.btnClearCart.addEventListener('click', clearCart);
+    dom.btnCheckout.addEventListener('click', openCheckout);
+    dom.btnStartShopping.addEventListener('click', () => showView('home'));
+
+    // Orders
+    dom.btnOrdersShop.addEventListener('click', () => showView('home'));
+
+    // Profile
+    dom.menuOrders.addEventListener('click', () => showView('orders'));
+    dom.menuWishlist.addEventListener('click', openWishlist);
+    dom.menuAddress.addEventListener('click', () => {
+      if (!currentUser) return;
+      const profile = getUserProfile(currentUser.id);
+      const hasDetails = profile.phone || profile.address;
+      showToast(hasDetails ? ('Saved: ' + (profile.address || 'No address set')) : 'Delivery details are saved during checkout.');
+    });
+
+    dom.btnLogout.addEventListener('click', logout);
+
+    // Product sheet
+    dom.sheetBackdrop.addEventListener('click', closeProductSheet);
+    dom.sheetClose.addEventListener('click', closeProductSheet);
+    dom.sheetQtyDec.addEventListener('click', () => setSheetQty(selectedQty - 1));
+    dom.sheetQtyInc.addEventListener('click', () => setSheetQty(selectedQty + 1));
+    dom.sheetWish.addEventListener('click', () => {
+      if (selectedProduct) toggleWishlist(selectedProduct.id);
+    });
+
+    dom.sheetAddCart.addEventListener('click', () => {
+      if (!selectedProduct) return;
+      addToCart(selectedProduct.id, selectedQty);
+      closeProductSheet();
+    });
+    dom.sheetBuyNow.addEventListener('click', () => {
+      if (!selectedProduct) return;
+      buyNow(selectedProduct.id, selectedQty);
+      closeProductSheet();
+    });
+
+    // Checkout
+    dom.checkoutBackdrop.addEventListener('click', closeCheckout);
+    dom.checkoutClose.addEventListener('click', closeCheckout);
+    dom.btnPlaceOrder.addEventListener('click', placeOrder);
+    [dom.chkName, dom.chkPhone, dom.chkAddress].forEach(inp => {
+      inp.addEventListener('input', () => { dom.checkoutError.textContent = ''; });
+    });
+
+    // Success
+    dom.btnSuccessOrders.addEventListener('click', () => {
+      hideSuccess();
+      showView('orders');
+    });
+
+    dom.btnSuccessHome.addEventListener('click', () => {
+      hideSuccess();
+      showView('home');
+    });
+
+    // Wishlist sheet
+    if (dom.wishlistBackdrop) dom.wishlistBackdrop.addEventListener('click', () => closeSheet(dom.wishlistSheet));
+    if (dom.wishlistClose) dom.wishlistClose.addEventListener('click', () => closeSheet(dom.wishlistSheet));
+
+    // Confirm modal
+    dom.confirmCancel.addEventListener('click', closeConfirm);
+    dom.confirmModal.addEventListener('click', (e) => {
+      if (e.target === dom.confirmModal) closeConfirm();
+    });
+
+    dom.confirmOk.addEventListener('click', () => {
+      const action = pendingConfirmAction;
+      closeConfirm();
+      if (typeof action === 'function') action();
+    });
+
+    // Global escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (!dom.confirmModal.classList.contains('hidden')) { closeConfirm(); return; }
+      if (!dom.successOverlay.classList.contains('hidden')) { hideSuccess(); return; }
+      if (dom.wishlistSheet && !dom.wishlistSheet.classList.contains('hidden')) { closeSheet(dom.wishlistSheet); return; }
+      if (!dom.checkoutSheet.classList.contains('hidden')) { closeCheckout(); return; }
+      if (!dom.productSheet.classList.contains('hidden')) { closeProductSheet(); return; }
+    });
+  }
+
+  // -------------------- INIT --------------------
+  function init() {
+    bindEvents();
+    const restored = restoreSession();
+    if (!restored) {
+      showAuthStep('email');
+      // Prefill demo email hint lightly by not prefilling; demo button is prominent.
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+})();

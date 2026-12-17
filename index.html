@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a7f5a">
+  <title>DailyFit — Mobile Commerce</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- AUTH SCREEN -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-hero">
+      <div class="auth-brand">
+        <div class="brand-mark"><i class="ri-shopping-bag-3-fill"></i></div>
+        <span class="brand-name">DailyFit</span>
+      </div>
+      <p class="auth-tag">Your everyday style, delivered.</p>
+      <div class="auth-hero-art">
+        <div class="hero-circle hero-circle-1"></div>
+        <div class="hero-circle hero-circle-2"></div>
+        <img src="images/product2.jpg" alt="Featured product" class="hero-product-img">
+        <div class="hero-float-card hero-float-card-1">
+          <i class="ri-truck-line"></i><span>Fast delivery</span>
+        </div>
+        <div class="hero-float-card hero-float-card-2">
+          <i class="ri-secure-payment-line"></i><span>Secure checkout</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-panel">
+      <div class="auth-panel-handle"></div>
+      <div id="auth-step-email" class="auth-step">
+        <p class="auth-eyebrow">Welcome back</p>
+        <h1 class="auth-title">Sign in to shop</h1>
+        <p class="auth-sub">Enter your email to continue. We'll ask for your password next.</p>
+
+        <label class="field-label" for="login-email">Email address</label>
+        <div class="input-wrap">
+          <i class="ri-mail-line input-icon"></i>
+          <input type="email" id="login-email" class="input" placeholder="you@example.com" autocomplete="email">
+        </div>
+        <p id="email-error" class="field-error" aria-live="polite"></p>
+
+        <button id="btn-continue" class="btn btn-primary btn-full">
+          Continue <i class="ri-arrow-right-line"></i>
+        </button>
+
+        <div class="auth-divider"><span>or</span></div>
+
+        <button id="btn-demo" class="btn btn-demo btn-full">
+          <i class="ri-flashlight-line"></i> Use demo account
+        </button>
+
+        <p class="auth-switch">New here? <button id="btn-show-register" class="link-btn">Create an account</button></p>
+      </div>
+
+      <div id="auth-step-password" class="auth-step hidden">
+        <button id="btn-back-email" class="back-link"><i class="ri-arrow-left-line"></i> Change email</button>
+        <p class="auth-eyebrow">Almost there</p>
+        <h1 class="auth-title">Enter your password</h1>
+        <p class="auth-sub">Signing in as <span id="email-display" class="email-pill"></span></p>
+
+        <label class="field-label" for="login-password">Password</label>
+        <div class="input-wrap">
+          <i class="ri-lock-line input-icon"></i>
+          <input type="password" id="login-password" class="input" placeholder="Your password" autocomplete="current-password">
+          <button type="button" id="toggle-login-password" class="input-action" aria-label="Show password">
+            <i class="ri-eye-line"></i>
+          </button>
+        </div>
+        <p id="password-error" class="field-error" aria-live="polite"></p>
+
+        <button id="btn-signin" class="btn btn-primary btn-full">
+          Sign in <i class="ri-arrow-right-line"></i>
+        </button>
+      </div>
+
+      <div id="auth-step-register" class="auth-step hidden">
+        <button id="btn-back-login" class="back-link"><i class="ri-arrow-left-line"></i> Back to sign in</button>
+        <p class="auth-eyebrow">Create account</p>
+        <h1 class="auth-title">Join DailyFit</h1>
+        <p class="auth-sub">Make a local account to save your cart and orders on this device.</p>
+
+        <label class="field-label" for="reg-name">Full name</label>
+        <div class="input-wrap">
+          <i class="ri-user-line input-icon"></i>
+          <input type="text" id="reg-name" class="input" placeholder="Your name" autocomplete="name">
+        </div>
+
+        <label class="field-label" for="reg-email">Email address</label>
+        <div class="input-wrap">
+          <i class="ri-mail-line input-icon"></i>
+          <input type="email" id="reg-email" class="input" placeholder="you@example.com" autocomplete="email">
+        </div>
+
+        <label class="field-label" for="reg-password">Password</label>
+        <div class="input-wrap">
+          <i class="ri-lock-line input-icon"></i>
+          <input type="password" id="reg-password" class="input" placeholder="At least 6 characters" autocomplete="new-password">
+        </div>
+        <p id="register-error" class="field-error" aria-live="polite"></p>
+
+        <button id="btn-register" class="btn btn-primary btn-full">
+          Create account <i class="ri-user-add-line"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="app" class="app hidden">
+    <!-- HOME / SHOP VIEW -->
+    <main id="view-home" class="view">
+      <div class="home-top">
+        <div class="home-greeting">
+          <p class="greeting-eyebrow">Good to see you</p>
+          <h2 class="greeting-name">Hi, <span id="greeting-name">there</span> <span class="wave">👋</span></h2>
+        </div>
+        <div class="home-actions">
+          <button class="cart-btn" id="btn-open-cart" aria-label="Open cart">
+            <i class="ri-shopping-cart-2-line"></i>
+            <span id="nav-cart-badge" class="nav-badge">0</span>
+          </button>
+          <button class="avatar-btn" id="btn-open-profile" aria-label="Open profile">
+            <span id="avatar-initial">U</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="search-trigger" id="go-search">
+        <i class="ri-search-line"></i>
+        <span>Search products...</span>
+      </div>
+
+      <div class="promo-banner">
+        <div class="promo-copy">
+          <p class="promo-label">New season</p>
+          <h3 class="promo-title">Fresh fits for<br><span>every day.</span></h3>
+          <p class="promo-sub">Up to 30% off selected styles</p>
+          <button class="btn btn-promo" id="btn-shop-now">Shop now</button>
+        </div>
+        <div class="promo-visual">
+          <img src="images/product5.jpg" alt="Promo jacket" class="promo-img">
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h3 class="section-title">Categories</h3>
+      </div>
+      <div class="categories" id="category-list">
+        <button class="cat-chip active" data-category="all">
+          <span class="cat-icon"><i class="ri-apps-2-line"></i></span>
+          <span class="cat-label">All</span>
+        </button>
+        <button class="cat-chip" data-category="Tops">
+          <span class="cat-icon"><i class="ri-shirt-line"></i></span>
+          <span class="cat-label">Tops</span>
+        </button>
+        <button class="cat-chip" data-category="Outerwear">
+          <span class="cat-icon"><i class="ri-windy-line"></i></span>
+          <span class="cat-label">Outerwear</span>
+        </button>
+        <button class="cat-chip" data-category="Sport">
+          <span class="cat-icon"><i class="ri-run-line"></i></span>
+          <span class="cat-label">Sport</span>
+        </button>
+      </div>
+
+      <div class="section-head">
+        <div>
+          <h3 class="section-title">Popular right now</h3>
+          <p class="section-sub" id="product-count">0 products</p>
+        </div>
+      </div>
+      <div class="product-grid" id="product-grid"></div>
+    </main>
+
+    <!-- SEARCH VIEW -->
+    <main id="view-search" class="view hidden">
+      <div class="page-header">
+        <button class="icon-btn" id="search-back"><i class="ri-arrow-left-line"></i></button>
+        <h2 class="page-title">Search</h2>
+        <div class="header-spacer"></div>
+      </div>
+      <div class="search-bar">
+        <i class="ri-search-line"></i>
+        <input type="text" id="search-input" class="search-input" placeholder="Search by name or style..." autocomplete="off">
+        <button id="search-clear" class="search-clear hidden" aria-label="Clear search"><i class="ri-close-circle-fill"></i></button>
+      </div>
+      <div class="filter-row" id="search-filters">
+        <button class="filter-pill active" data-filter="all">All</button>
+        <button class="filter-pill" data-filter="Tops">Tops</button>
+        <button class="filter-pill" data-filter="Outerwear">Outerwear</button>
+        <button class="filter-pill" data-filter="Sport">Sport</button>
+      </div>
+      <div class="section-head">
+        <div>
+          <h3 class="section-title">Results</h3>
+          <p class="section-sub" id="search-count">Showing all products</p>
+        </div>
+      </div>
+      <div class="product-grid" id="search-grid"></div>
+      <div id="search-empty" class="empty-state hidden">
+        <div class="empty-icon"><i class="ri-search-eye-line"></i></div>
+        <h3>No matches found</h3>
+        <p>Try a different name or category.</p>
+      </div>
+    </main>
+
+    <!-- CART VIEW -->
+    <main id="view-cart" class="view hidden">
+      <div class="page-header">
+        <button class="icon-btn" id="cart-home" aria-label="Go to home"><i class="ri-home-5-line"></i></button>
+        <h2 class="page-title">My Cart</h2>
+        <button class="icon-btn" id="btn-clear-cart" aria-label="Clear cart" title="Clear cart"><i class="ri-delete-bin-line"></i></button>
+      </div>
+      <div id="cart-items" class="cart-items"></div>
+      <div id="cart-empty" class="empty-state hidden">
+        <div class="empty-icon"><i class="ri-shopping-bag-line"></i></div>
+        <h3>Your cart is empty</h3>
+        <p>Find something you like and add it here.</p>
+        <button class="btn btn-primary" id="btn-start-shopping">Start shopping</button>
+      </div>
+      <div id="cart-summary" class="cart-summary">
+        <div class="summary-row"><span>Subtotal</span><span id="cart-subtotal">$0.00</span></div>
+        <div class="summary-row"><span>Delivery</span><span id="cart-delivery">$0.00</span></div>
+        <div class="summary-row summary-total"><span>Total</span><span id="cart-total">$0.00</span></div>
+        <button id="btn-checkout" class="btn btn-primary btn-full">Proceed to checkout <i class="ri-arrow-right-line"></i></button>
+      </div>
+    </main>
+
+    <!-- ORDERS VIEW -->
+    <main id="view-orders" class="view hidden">
+      <div class="page-header">
+        <button class="icon-btn" id="orders-home" aria-label="Go to home"><i class="ri-home-5-line"></i></button>
+        <h2 class="page-title">My Orders</h2>
+        <div class="header-spacer"></div>
+      </div>
+      <div id="orders-list" class="orders-list"></div>
+      <div id="orders-empty" class="empty-state hidden">
+        <div class="empty-icon"><i class="ri-file-list-3-line"></i></div>
+        <h3>No orders yet</h3>
+        <p>Your placed orders will appear here.</p>
+        <button class="btn btn-primary" id="btn-orders-shop">Shop now</button>
+      </div>
+    </main>
+
+    <!-- PROFILE VIEW -->
+    <main id="view-profile" class="view hidden">
+      <div class="page-header">
+        <button class="icon-btn" id="profile-home" aria-label="Go to home"><i class="ri-home-5-line"></i></button>
+        <h2 class="page-title">Profile</h2>
+        <div class="header-spacer"></div>
+      </div>
+      <div class="profile-card">
+        <div class="profile-avatar"><span id="profile-initial">U</span></div>
+        <div class="profile-info">
+          <h3 id="profile-name">User</h3>
+          <p id="profile-email">user@example.com</p>
+          <span class="profile-badge" id="profile-badge">Local account</span>
+        </div>
+      </div>
+
+      <div class="profile-stats">
+        <div class="stat-card">
+          <span class="stat-value" id="stat-orders">0</span>
+          <span class="stat-label">Orders</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="stat-cart">0</span>
+          <span class="stat-label">In cart</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="stat-wishlist">0</span>
+          <span class="stat-label">Wishlist</span>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <h4 class="profile-section-title">Account</h4>
+        <div class="menu-list">
+          <button class="menu-item" id="menu-orders">
+            <span class="menu-icon"><i class="ri-file-list-3-line"></i></span>
+            <span class="menu-text">My orders</span>
+            <i class="ri-arrow-right-s-line menu-arrow"></i>
+          </button>
+          <button class="menu-item" id="menu-wishlist">
+            <span class="menu-icon"><i class="ri-heart-line"></i></span>
+            <span class="menu-text">Wishlist</span>
+            <i class="ri-arrow-right-s-line menu-arrow"></i>
+          </button>
+          <button class="menu-item" id="menu-address">
+            <span class="menu-icon"><i class="ri-map-pin-line"></i></span>
+            <span class="menu-text">Saved delivery details</span>
+            <i class="ri-arrow-right-s-line menu-arrow"></i>
+          </button>
+        </div>
+      </div>
+
+
+
+      <button id="btn-logout" class="btn btn-logout btn-full">
+        <i class="ri-logout-box-r-line"></i> Sign out
+      </button>
+      <p class="app-version">DailyFit Mobile Commerce v1.0</p>
+    </main>
+
+
+    <!-- WISHLIST VIEW -->
+    <main id="view-wishlist" class="view hidden">
+      <div class="page-header">
+        <button class="icon-btn" id="wishlist-home" aria-label="Go to home"><i class="ri-home-5-line"></i></button>
+        <h2 class="page-title">Wishlist</h2>
+        <div class="header-spacer"></div>
+      </div>
+      <div id="wishlist-items" class="wishlist-items"></div>
+      <div id="wishlist-empty" class="empty-state hidden">
+        <div class="empty-icon"><i class="ri-heart-line"></i></div>
+        <h3>No saved items</h3>
+        <p>Tap the heart on a product to save it here.</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- PRODUCT DETAIL SHEET -->
+  <div id="product-sheet" class="sheet-overlay hidden" aria-hidden="true">
+    <div class="sheet-backdrop" id="sheet-backdrop"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Product details">
+      <div class="sheet-handle"></div>
+      <button class="sheet-close" id="sheet-close" aria-label="Close"><i class="ri-close-line"></i></button>
+      <div class="sheet-media">
+        <img id="sheet-img" src="" alt="" class="sheet-img">
+        <button class="wish-btn sheet-wish" id="sheet-wish" aria-label="Add to wishlist"><i class="ri-heart-line"></i></button>
+      </div>
+      <div class="sheet-body">
+        <div class="sheet-top">
+          <div>
+            <p id="sheet-category" class="sheet-category">Category</p>
+            <h2 id="sheet-title" class="sheet-title">Product</h2>
+          </div>
+          <p id="sheet-price" class="sheet-price">$0</p>
+        </div>
+        <div class="sheet-rating">
+          <i class="ri-star-fill"></i><i class="ri-star-fill"></i><i class="ri-star-fill"></i><i class="ri-star-fill"></i><i class="ri-star-half-fill"></i>
+          <span id="sheet-rating-text">4.6 (128 reviews)</span>
+        </div>
+        <p id="sheet-desc" class="sheet-desc"></p>
+        <div class="sheet-meta">
+          <div class="meta-pill"><i class="ri-truck-line"></i> Free delivery over $100</div>
+          <div class="meta-pill"><i class="ri-arrow-go-back-line"></i> 7-day returns</div>
+        </div>
+        <div class="sheet-actions">
+          <div class="qty-control">
+            <button id="sheet-qty-dec" class="qty-btn" aria-label="Decrease quantity"><i class="ri-subtract-line"></i></button>
+            <span id="sheet-qty" class="qty-value">1</span>
+            <button id="sheet-qty-inc" class="qty-btn" aria-label="Increase quantity"><i class="ri-add-line"></i></button>
+          </div>
+          <button id="sheet-buy-now" class="btn btn-primary btn-buy-now">Buy Now</button>
+          <button id="sheet-add-cart" class="btn btn-cart-icon" aria-label="Add to cart">
+            <i class="ri-shopping-cart-2-line"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT SHEET -->
+  <div id="checkout-sheet" class="sheet-overlay hidden" aria-hidden="true">
+    <div class="sheet-backdrop" id="checkout-backdrop"></div>
+    <div class="sheet sheet-checkout" role="dialog" aria-modal="true" aria-label="Checkout">
+      <div class="sheet-handle"></div>
+      <div class="checkout-header">
+        <button class="icon-btn" id="checkout-close" aria-label="Close checkout"><i class="ri-arrow-left-line"></i></button>
+        <h2 class="page-title">Checkout</h2>
+        <div class="header-spacer"></div>
+      </div>
+      <div class="sheet-body checkout-body">
+        <div class="checkout-section">
+          <h3 class="checkout-section-title"><i class="ri-map-pin-line"></i> Delivery details</h3>
+          <label class="field-label" for="chk-name">Full name</label>
+          <div class="input-wrap"><i class="ri-user-line input-icon"></i><input id="chk-name" class="input" type="text" placeholder="Recipient name"></div>
+          <label class="field-label" for="chk-phone">Phone number</label>
+          <div class="input-wrap"><i class="ri-phone-line input-icon"></i><input id="chk-phone" class="input" type="tel" placeholder="e.g. 0917 123 4567"></div>
+          <label class="field-label" for="chk-address">Delivery address</label>
+          <div class="input-wrap input-wrap-textarea"><i class="ri-map-pin-line input-icon"></i><textarea id="chk-address" class="input input-textarea" placeholder="Street, city, province" rows="2"></textarea></div>
+        </div>
+
+        <div class="checkout-section">
+          <h3 class="checkout-section-title"><i class="ri-bank-card-line"></i> Payment method</h3>
+          <div class="payment-options">
+            <label class="payment-option">
+              <input type="radio" name="payment" value="Cash on Delivery" checked>
+              <span class="payment-radio"></span>
+              <span class="payment-icon"><i class="ri-hand-coin-line"></i></span>
+              <span class="payment-text">
+                <span class="payment-name">Cash on Delivery</span>
+                <span class="payment-desc">Pay when it arrives</span>
+              </span>
+            </label>
+            <label class="payment-option">
+              <input type="radio" name="payment" value="GCash (mock)">
+              <span class="payment-radio"></span>
+              <span class="payment-icon payment-icon-blue"><i class="ri-smartphone-line"></i></span>
+              <span class="payment-text">
+                <span class="payment-name">GCash</span>
+                <span class="payment-desc">Mock e-wallet payment</span>
+              </span>
+            </label>
+            <label class="payment-option">
+              <input type="radio" name="payment" value="Card (mock)">
+              <span class="payment-radio"></span>
+              <span class="payment-icon payment-icon-dark"><i class="ri-bank-card-line"></i></span>
+              <span class="payment-text">
+                <span class="payment-name">Card</span>
+                <span class="payment-desc">Mock card payment</span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="checkout-section">
+          <h3 class="checkout-section-title"><i class="ri-receipt-line"></i> Order summary</h3>
+          <div id="checkout-items" class="checkout-items"></div>
+          <div class="summary-row"><span>Subtotal</span><span id="checkout-subtotal">$0.00</span></div>
+          <div class="summary-row"><span>Delivery</span><span id="checkout-delivery">$0.00</span></div>
+          <div class="summary-row summary-total"><span>Total</span><span id="checkout-total">$0.00</span></div>
+        </div>
+        <p id="checkout-error" class="field-error" aria-live="polite"></p>
+        <button id="btn-place-order" class="btn btn-primary btn-full btn-place-order">
+          Place order <i class="ri-check-line"></i>
+        </button>
+        <p class="checkout-note"><i class="ri-shield-check-line"></i> Demo checkout. No real payment is processed.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDER SUCCESS -->
+  <div id="success-overlay" class="success-overlay hidden">
+    <div class="success-card">
+      <div class="success-icon"><i class="ri-checkbox-circle-fill"></i></div>
+      <p class="success-eyebrow">Order placed</p>
+      <h2 class="success-title">Thank you!</h2>
+      <p class="success-msg">Your order has been saved locally. You can track it in the Orders tab.</p>
+      <div class="success-receipt">
+        <div class="receipt-row"><span>Order ID</span><strong id="success-order-id">#DF-0000</strong></div>
+        <div class="receipt-row"><span>Total</span><strong id="success-total">$0.00</strong></div>
+        <div class="receipt-row"><span>Payment</span><strong id="success-payment">-</strong></div>
+      </div>
+      <button id="btn-success-orders" class="btn btn-primary btn-full">View my orders</button>
+      <button id="btn-success-home" class="btn btn-ghost btn-full">Continue shopping</button>
+    </div>
+  </div>
+
+  <!-- GENERIC CONFIRM MODAL -->
+  <div id="confirm-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-icon"><i class="ri-question-line"></i></div>
+      <h3 id="confirm-title" class="modal-title">Are you sure?</h3>
+      <p id="confirm-msg" class="modal-msg"></p>
+      <div class="modal-actions">
+        <button id="confirm-cancel" class="btn btn-ghost">Cancel</button>
+        <button id="confirm-ok" class="btn btn-danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
