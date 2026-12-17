@@ -314,6 +314,19 @@
     confirmMsg: $('confirm-msg'),
     confirmCancel: $('confirm-cancel'),
     confirmOk: $('confirm-ok'),
+
+    // review modal
+    reviewModal: $('review-modal'),
+    reviewModalBackdrop: $('review-modal-backdrop'),
+    reviewModalClose: $('review-modal-close'),
+    reviewModalTitle: $('review-modal-title'),
+    reviewModalMeta: $('review-modal-meta'),
+    reviewModalStars: $('review-modal-stars'),
+    reviewModalText: $('review-modal-text'),
+    reviewModalError: $('review-modal-error'),
+    reviewModalCancel: $('review-modal-cancel'),
+    reviewModalSubmit: $('review-modal-submit'),
+
     toast: $('toast')
   };
 
