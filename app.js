@@ -728,7 +728,6 @@
       <article class="product-card" data-product-id="${p.id}" tabindex="0" role="button" aria-label="Open ${escapeHTML(p.name)} details">
         <div class="product-media">
           <img src="${escapeHTML(p.image)}" alt="${escapeHTML(p.name)}" loading="lazy">
-          ${p.badge ? `<span class="product-badge">${escapeHTML(p.badge)}</span>` : ''}
           <button class="wish-btn ${wished ? 'active' : ''}" data-wish-id="${p.id}" aria-label="${wished ? 'Remove from wishlist' : 'Add to wishlist'}">
             <i class="${wished ? 'ri-heart-fill' : 'ri-heart-line'}"></i>
           </button>
@@ -736,6 +735,7 @@
         <div class="product-body">
           <p class="product-category">${escapeHTML(p.category)}</p>
           <h3 class="product-name">${escapeHTML(p.name)}</h3>
+          ${p.badge ? `<span class="product-badge">${escapeHTML(p.badge)}</span>` : ''}
           <div class="product-bottom">
             <span class="product-price">${formatPrice(p.price)}</span>
             <button class="card-add-btn" data-add-id="${p.id}" aria-label="Add ${escapeHTML(p.name)} to cart">
