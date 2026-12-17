@@ -946,20 +946,22 @@
 
   function updateOrderTabCounts() {
     if (!currentUser) return;
+    const all = getUserOrders(currentUser.id).map(normalizeOrder);
     const counts = {
-      'to-ship': getOrdersByTab(currentUser.id, 'to-ship').length,
-      'to-receive': getOrdersByTab(currentUser.id, 'to-receive').length,
-      'to-review': getUserOrders(currentUser.id).map(normalizeOrder).filter(o => o.status === 'to-review').length,
-      'returns': getOrdersByTab(currentUser.id, 'returns').length
+      'to-ship': all.filter(o => o.status === 'to-ship').length,
+      'to-receive': all.filter(o => o.status === 'to-receive').length,
+      'to-review': all.filter(o => o.status === 'to-review').length,
+      'returns': all.filter(o => o.status === 'return-requested').length
     };
     Object.keys(counts).forEach(key => {
-      const el = $('count-' + key);
+      const el = document.getElementById('count-' + key);
       if (el) el.textContent = String(counts[key]);
     });
   }
 
   function renderOrders() {
     if (!currentUser) return;
+    getUserOrders(currentUser.id).forEach(normalizeOrder);
     updateOrderTabCounts();
     const orders = getOrdersByTab(currentUser.id, activeOrderTab);
     $$('.order-tab', dom.orderTabs).forEach(btn => btn.classList.toggle('active', btn.dataset.orderTab === activeOrderTab));
