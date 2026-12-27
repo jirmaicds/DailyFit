@@ -4,13 +4,21 @@ DailyFit is a mobile-first e-commerce demo web app for browsing and buying casua
 
 ## Screenshots
 
-| Home | Product Details | Cart |
+| Sign in | Home | Browse products |
 | --- | --- | --- |
-| ![Home screen](Asset/Screenshot_2026-12-17-19-40-58-30_db5781404c0d82fde20e29b897284562.jpg) | ![Product details](Asset/Screenshot_2026-12-17-19-51-20-35_db5781404c0d82fde20e29b897284562.jpg) | ![Cart screen](Asset/Screenshot_2026-12-17-19-51-29-20_db5781404c0d82fde20e29b897284562.jpg) |
+| ![Sign in](Asset/Screenshot_2026-12-17-19-40-58-30_db5781404c0d82fde20e29b897284562.jpg) | ![Home](Asset/Screenshot_2026-12-17-19-41-05-01_db5781404c0d82fde20e29b897284562.jpg) | ![Browse products](Asset/Screenshot_2026-12-17-19-42-42-64_db5781404c0d82fde20e29b897284562.jpg) |
 
-| Checkout / Delivery | Orders | Reviews |
+| Product details | Reviews | My cart |
 | --- | --- | --- |
-| ![Delivery details](Asset/Screenshot_2026-12-17-19-52-04-44_db5781404c0d82fde20e29b897284562.jpg) | ![Orders screen](Asset/Screenshot_2026-12-17-21-00-05-95_db5781404c0d82fde20e29b897284562.jpg) | ![Review flow](Asset/Screenshot_2026-12-17-21-00-09-92_db5781404c0d82fde20e29b897284562.jpg) |
+| ![Product details](Asset/product-details.png) | ![Reviews](Asset/Screenshot_2026-12-17-21-00-09-92_db5781404c0d82fde20e29b897284562.jpg) | ![My cart](Asset/Screenshot_2026-12-17-19-50-06-65_db5781404c0d82fde20e29b897284562.jpg) |
+
+| Checkout | Delivery details | Order placed |
+| --- | --- | --- |
+| ![Checkout](Asset/Screenshot_2026-12-17-19-51-20-35_db5781404c0d82fde20e29b897284562.jpg) | ![Delivery details](Asset/Screenshot_2026-12-17-19-50-45-30_db5781404c0d82fde20e29b897284562.jpg) | ![Order placed](Asset/Screenshot_2026-12-17-19-51-29-20_db5781404c0d82fde20e29b897284562.jpg) |
+
+| Create account | Profile | Orders |
+| --- | --- | --- |
+| ![Create account](Asset/Screenshot_2026-12-17-19-42-17-21_db5781404c0d82fde20e29b897284562.jpg) | ![Profile](Asset/Screenshot_2026-12-17-19-52-04-44_db5781404c0d82fde20e29b897284562.jpg) | ![Orders](Asset/orders.png) |
 
 ## Features
 
@@ -40,7 +48,7 @@ DailyFit is a mobile-first e-commerce demo web app for browsing and buying casua
 DailyFit/
 ├── Asset/
 │   ├── products/        # Product images used by the app
-│   └── Screenshot_*.jpg # App screenshots
+│   └── *.png, *.jpg     # App screenshots
 ├── app.js               # App logic and localStorage data handling
 ├── index.html           # App markup
 ├── style.css            # Styling
