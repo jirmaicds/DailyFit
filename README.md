@@ -5,8 +5,8 @@
   A mobile-first shopping demo built with HTML, CSS, and vanilla JavaScript — no backend required.
 </p>
 
-> [!TIP]
-> Try the demo account: `demo@dailyfit.com` / `demo123`
+> [!NOTE]
+> DailyFit is a school project. Its purpose is to understand on how to create system but focused on having a user friendly UI and UX.
 
 ---
 
@@ -62,6 +62,11 @@
 - **Orders**: track orders across `To Ship`, `To Receive`, `To Review`, and `Returns` tabs.
 - **Reviews**: view shopper reviews on products and submit a review from completed orders.
 - **Mobile UI**: bottom navigation (Home, Cart, Profile) and app-style screens.
+
+## Demo Account
+
+- **Email:** `demo@dailyfit.com`
+- **Password:** `demo123`
 
 ## Tech Stack
 
