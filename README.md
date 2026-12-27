@@ -1,80 +1,57 @@
 ﻿# DailyFit
 
-DailyFit is a mobile-first e-commerce demo web app for browsing and buying casual wear. It runs entirely in the browser using local `localStorage` data (no backend), making it easy to demo authentication, shopping, checkout, and order flows.
+<p align="center">
+  <strong>Your everyday style, delivered.</strong><br>
+  A mobile-first shopping demo built with HTML, CSS, and vanilla JavaScript — no backend required.
+</p>
 
-## Screenshots
+> [!TIP]
+> Try the demo account: `demo@dailyfit.com` / `demo123`
 
-Use the arrows or numbers to move through the carousel:
+---
 
-[1](#slide-1) · [2](#slide-2) · [3](#slide-3) · [4](#slide-4) · [5](#slide-5) · [6](#slide-6) · [7](#slide-7) · [8](#slide-8) · [9](#slide-9) · [10](#slide-10) · [11](#slide-11)
+## App Preview
 
-<a name="slide-1"></a>
+### Get started
 
-**1 / 11 — Sign in** · [← Prev](#slide-11) · [Next →](#slide-2)
+<p align="center">
+  <img src="Asset/1.jpg" alt="Sign in" width="200">
+  <img src="Asset/2.jpg" alt="Home" width="200">
+  <img src="Asset/3.jpg" alt="Browse products" width="200">
+</p>
+<p align="center"><em>Sign in · Home · Browse products</em></p>
 
-![Sign in](Asset/1.jpg)
+### Browse &amp; add to cart
 
-<a name="slide-2"></a>
+<p align="center">
+  <img src="Asset/4.jpg" alt="Product details" width="200">
+  <img src="Asset/5.jpg" alt="My cart" width="200">
+  <img src="Asset/6.jpg" alt="Delivery details" width="200">
+</p>
+<p align="center"><em>Product details · My cart · Delivery details</em></p>
 
-**2 / 11 — Home** · [← Prev](#slide-1) · [Next →](#slide-3)
+### Checkout
 
-![Home](Asset/2.jpg)
+<p align="center">
+  <img src="Asset/7.jpg" alt="Checkout details" width="200">
+  <img src="Asset/8.jpg" alt="Checkout summary" width="200">
+  <img src="Asset/9.jpg" alt="Order placed" width="200">
+</p>
+<p align="center"><em>Checkout details · Order summary · Order placed</em></p>
 
-<a name="slide-3"></a>
+### Account &amp; orders
 
-**3 / 11 — Browse products** · [← Prev](#slide-2) · [Next →](#slide-4)
+<p align="center">
+  <img src="Asset/10.jpg" alt="Profile" width="200">
+</p>
+<p align="center"><em>Profile</em></p>
 
-![Browse products](Asset/3.jpg)
+<p align="center">
+  <img src="Asset/11.png" alt="My orders" width="520">
+</p>
+<p align="center"><em>My Orders — To Ship, To Receive, To Review, and Returns</em></p>
 
-<a name="slide-4"></a>
-
-**4 / 11 — Product details** · [← Prev](#slide-3) · [Next →](#slide-5)
-
-![Product details](Asset/4.jpg)
-
-<a name="slide-5"></a>
-
-**5 / 11 — My cart** · [← Prev](#slide-4) · [Next →](#slide-6)
-
-![My cart](Asset/5.jpg)
-
-<a name="slide-6"></a>
-
-**6 / 11 — Delivery details** · [← Prev](#slide-5) · [Next →](#slide-7)
-
-![Delivery details](Asset/6.jpg)
-
-<a name="slide-7"></a>
-
-**7 / 11 — Checkout details** · [← Prev](#slide-6) · [Next →](#slide-8)
-
-![Checkout details](Asset/7.jpg)
-
-<a name="slide-8"></a>
-
-**8 / 11 — Checkout summary** · [← Prev](#slide-7) · [Next →](#slide-9)
-
-![Checkout summary](Asset/8.jpg)
-
-<a name="slide-9"></a>
-
-**9 / 11 — Order placed** · [← Prev](#slide-8) · [Next →](#slide-10)
-
-![Order placed](Asset/9.jpg)
-
-<a name="slide-10"></a>
-
-**10 / 11 — Profile** · [← Prev](#slide-9) · [Next →](#slide-11)
-
-![Profile](Asset/10.jpg)
-
-<a name="slide-11"></a>
-
-**11 / 11 — Orders** · [← Prev](#slide-10) · [Next →](#slide-1)
-
-![Orders](Asset/11.png)
-
-[Back to slide 1](#slide-1)
+---
 
 ## Features
 
@@ -85,11 +62,6 @@ Use the arrows or numbers to move through the carousel:
 - **Orders**: track orders across `To Ship`, `To Receive`, `To Review`, and `Returns` tabs.
 - **Reviews**: view shopper reviews on products and submit a review from completed orders.
 - **Mobile UI**: bottom navigation (Home, Cart, Profile) and app-style screens.
-
-## Demo Account
-
-- **Email:** `demo@dailyfit.com`
-- **Password:** `demo123`
 
 ## Tech Stack
 
@@ -104,7 +76,7 @@ Use the arrows or numbers to move through the carousel:
 DailyFit/
 ├── Asset/
 │   ├── products/        # Product images used by the app
-│   └── 1.jpg - 11.png   # App screenshot carousel
+│   └── 1.jpg - 11.png   # App screenshots
 ├── app.js               # App logic and localStorage data handling
 ├── index.html           # App markup
 ├── style.css            # Styling
