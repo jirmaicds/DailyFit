@@ -6,7 +6,7 @@
 </p>
 
 > [!NOTE]
-> DailyFit is a school project. Its purpose is to understand on how to create system but focused on having a user friendly UI and UX.
+> DailyFit is a school project created to explore system development, with a strong focus on building a user-friendly UI and UX.
 
 ---
 
